@@ -1,0 +1,76 @@
+TWISTER   /   WE GOT COWS!   •   00:00–01:24
+Studi animasi untuk tugas grafika komputer berdasarkan potongan Twister (1996) yang diunggah pengguna. Tidak menyertakan cuplikan atau soundtrack dari film.
+
+Model berasal dari ZIP pengguna. Kredit berikut dicocokkan dengan katalog Sketchfab berdasarkan nama model. Lisensi katalog CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Aset diatur ulang skala dan orientasinya. Perubahan visual tambahan tercantum per aset.
+
+old.glb  •  1994 Dodge RAM 2500
+Model by hans1240 – https://sketchfab.com/hans1240
+https://sketchfab.com/3d-models/1994-dodge-ram-2500-46307d56ad26441bb2dba61d5aeb4505
+Cat merah, roda berputar, kaca dan sorot lampu. Tampilan luar.
+
+tornado.glb  •  Tornado
+Model by Ryan Eady Jr – https://sketchfab.com/rveadyjr01
+https://sketchfab.com/3d-models/tornado-16894ef3469c4cf6823ee06689134b67
+Skala, opasitas dan bahan disesuaikan. Klip Spin diulang.
+
+bush.glb  •  Realistic Bush/Tree Collection (Dwarf Umbrella)
+Model by Garecra – https://sketchfab.com/Garecra
+https://sketchfab.com/3d-models/realistic-bushtree-collection-dwarf-umbrella-8db570f6c848485b95db1c825dee89e5
+Satu kelompok semak dirender menjadi tekstur transparan untuk latar jalan.
+
+pole.glb  •  Telephone pole
+Model by Timothy Maes – https://sketchfab.com/Kawaii.panzer
+https://sketchfab.com/3d-models/telephone-pole-a5ed4c7a97b640de882058e071488164
+Tanpa alas. Tiang berulang di sepanjang jalan.
+
+mel.glb  •  Business Female_1_ Low Poly Style
+Model by POLYTRICITY – https://sketchfab.com/PolytricityLtd
+https://sketchfab.com/3d-models/business-female-1--low-poly-style-5c01b6072fc64da38e939b8793ba427d
+Melissa. Pose telepon, wajah dan gerakan lengan tambahan.
+
+jo.glb  •  Everyday Jane, Casual modern woman, rigged
+Model by XRProfXR – https://sketchfab.com/pinckneyb
+https://sketchfab.com/3d-models/everyday-jane-casual-modern-woman-rigged-4c32c738e0074637beac26bbe670aca3
+Jo. Pose memegang kamera dan menjangkau kemudi.
+
+bill.glb  •  Low-poly Man Casual Clothes 2
+Model by Razvan Savescu – https://sketchfab.com/razvansavescu
+https://sketchfab.com/3d-models/low-poly-man-casual-clothes-2-4a834adf1e33405c979e94555e7955c6
+Bill. Pose setir dan gerakan kepala.
+
+binoc.glb  •  Zeiss6x30 Binoculars - GameAsset
+Model by David Falke – https://sketchfab.com/davidfalke
+https://sketchfab.com/3d-models/zeiss6x30-binoculars-gameasset-6592de15286149de97b171c1fc74e3c6
+Teropong pada dasbor.
+
+phone.glb  •  Motorola DynaTac 8000x
+Model by MeowLord – https://sketchfab.com/MeowLord
+https://sketchfab.com/3d-models/motorola-dynatac-8000x-232d758436ea4adcadb69bfb7cf1d394
+Ponsel di tangan Melissa.
+
+cow.glb  •  Realistic Holstein Cow - Game Ready Asset
+Model by 3Dima – https://sketchfab.com/Hdjusj
+https://sketchfab.com/3d-models/realistic-holstein-cow-game-ready-asset-0bd2f1c0c79a4b5b9d36e67f0f700c5e
+Gerakan melayang mengikuti lintasan dalam kode.
+
+wind.glb  •  Cup Anemometer and Wind Vane
+Model by fuglee – https://sketchfab.com/fuglee
+https://sketchfab.com/3d-models/cup-anemometer-and-wind-vane-a4935878304c4f86a6147e61c8b20cf2
+Sensor berputar.
+
+dorothy.glb  •  Dorothy Weather Machine
+Model by av_onix – https://sketchfab.com/av_onix
+https://sketchfab.com/3d-models/dorothy-weather-machine-6075c8ad523449d9aaa2d9c54c601906
+Alat cuaca di bak.
+
+wiper.glb  •  Windshield Wipers
+Model by Kryox Shade – https://sketchfab.com/kryoxshade
+https://sketchfab.com/3d-models/windshield-wipers-6517e91ce0cb4d658438a0c4332a9e35
+Lengan wiper diputar lewat titik tumpu di kabin.
+
+Poly Haven (CC0)
+https://polyhaven.com/a/gravel_road — warna dasar jalan
+https://polyhaven.com/a/overcast_soil_puresky — HDR dikonversi menjadi sky.jpg
+Three.js • MIT • lib/LICENSE.txt
+
+Kabin khusus, kamera SLR sederhana, efek partikel, rotasi, gerak tulang, pengaturan kamera, dan shader dibuat untuk studi ini. Model ram.glb (alternatif modern) dan rack.glb tidak dipakai. File sumber bush.glb ada di ZIP unggahan, pemutar memakai hasil render bush.png.
