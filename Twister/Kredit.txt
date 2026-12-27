@@ -1,7 +1,7 @@
 TWISTER   /   WE GOT COWS!   •   00:00–01:24
 Studi animasi untuk tugas grafika komputer berdasarkan potongan Twister (1996) yang diunggah pengguna. Tidak menyertakan cuplikan atau soundtrack dari film.
 
-Model berasal dari ZIP pengguna. Kredit berikut dicocokkan dengan katalog Sketchfab berdasarkan nama model. Lisensi katalog CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Aset diatur ulang skala dan orientasinya. Perubahan visual tambahan tercantum per aset.
+Model berasal dari aset yang diunggah pengguna. Kredit mengacu pada metadata GLB dan katalog Sketchfab. Lisensi katalog CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Aset diatur ulang skala dan orientasinya. Perubahan visual tambahan tercantum per aset.
 
 old.glb  •  1994 Dodge RAM 2500
 Model by hans1240 – https://sketchfab.com/hans1240
@@ -28,15 +28,15 @@ Model by POLYTRICITY – https://sketchfab.com/PolytricityLtd
 https://sketchfab.com/3d-models/business-female-1--low-poly-style-5c01b6072fc64da38e939b8793ba427d
 Melissa. Pose telepon, wajah dan gerakan lengan tambahan.
 
-jo.glb  •  Everyday Jane, Casual modern woman, rigged
-Model by XRProfXR – https://sketchfab.com/pinckneyb
-https://sketchfab.com/3d-models/everyday-jane-casual-modern-woman-rigged-4c32c738e0074637beac26bbe670aca3
-Jo. Pose memegang kamera dan menjangkau kemudi.
+business_female_4__low_poly_style.glb  •  Business Female_4_ Low Poly Style
+Model by POLYTRICITY (https://sketchfab.com/PolytricityLtd)
+https://sketchfab.com/3d-models/business-female-4--low-poly-style-f1e10000765e489ba5eab588ab7c6b32
+Jo. Pose memegang kamera dan menjangkau setir. Wajah dan gerakan ditambahkan melalui Three.js.
 
-bill.glb  •  Low-poly Man Casual Clothes 2
-Model by Razvan Savescu – https://sketchfab.com/razvansavescu
-https://sketchfab.com/3d-models/low-poly-man-casual-clothes-2-4a834adf1e33405c979e94555e7955c6
-Bill. Pose setir dan gerakan kepala.
+business_male_4__low_poly_style.glb  •  Business Male_4_ Low Poly Style
+Model by POLYTRICITY (https://sketchfab.com/PolytricityLtd)
+https://sketchfab.com/3d-models/business-male-4--low-poly-style-5e53bf1cdd264ad08f420e05ee7aa7bf
+Bill. Pose mengemudi, gerakan kepala dan genggaman setir. Wajah dan gerakan ditambahkan melalui Three.js.
 
 binoc.glb  •  Zeiss6x30 Binoculars - GameAsset
 Model by David Falke – https://sketchfab.com/davidfalke

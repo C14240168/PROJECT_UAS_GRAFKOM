@@ -1,9 +1,142 @@
-<!doctype html><html lang=id><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Twister • Studi gerak</title><style>
-*{box-sizing:border-box}body{margin:0;background:#0a111e;color:#fbf5df;font:15px system-ui;display:grid;place-items:center;height:100dvh;overflow:hidden}canvas{display:block;width:min(100vw,235vh);height:auto;aspect-ratio:2.35;touch-action:none;cursor:grab}
-header,footer{position:fixed;left:4vw;right:4vw;display:flex;align-items:center;gap:12px;z-index:1;text-shadow:0 2px 4px #000}header{top:3vh;pointer-events:none}b{font:22px Georgia}small{font:12px monospace;color:#f4cb82;letter-spacing:1px}footer{bottom:2vh;flex-wrap:wrap;padding:10px;background:#121d2dee;border-radius:12px}#seek{accent-color:#f7b769;flex:1;min-width:80px}button,select{cursor:pointer;background:#263446;color:#fff9e4;border:none;border-radius:6px;font:14px system-ui;padding:7px 10px}button:first-child{background:#f7b769;color:#201700;min-width:66px}#clock{font:13px monospace}#load{position:absolute;background:#151e17ee;padding:19px;border-radius:9px}body.clean header,body.clean footer{display:none}@media(max-width:740px){header,footer{gap:5px;left:1%;right:1%}b{font-size:17px}small,select,button{font-size:11px}footer{padding:4px}#clock{font-size:11px}}
-</style>
-<header><b>Twister</b><small>WE GOT COWS! &nbsp; / &nbsp; <span id=shot>01 / 31</span></small></header><canvas title="Seret untuk mengubah arah kamera. Gulir untuk zoom. Q dan E untuk roll, R untuk reset."></canvas><div id=load>Memuat karakter, mobil dan ladang…</div>
-<footer><button id=go>Jeda</button><input id=seek type=range min=0 max=84 step=.001 value=0 aria-label=Waktu><span id=clock>00:00 / 01:24</span>
-<select id=cuts aria-label=Adegan><option value="0">01 · Danau</option><option value="5.37">02 · Kabin</option><option value="9.46">03 · Wiper</option><option value="19.87">04 · Pusaran</option><option value="25.38">05 · Kamera</option><option value="28.43">06 · Telepon</option><option value="41.22">07 · Melissa</option><option value="46.16">08 · Sapi pertama</option><option value="56.48">09 · Sapi kedua</option><option value="61.24">10 · Percakapan</option><option value="71.66">11 · Genangan</option><option value="73.18">12 · Pikap</option><option value="78.76">13 · Setir</option><option value="80.88">14 · Ban</option></select>
-<select id=speed aria-label=Kecepatan><option value=.25>0.25×</option><option value=.5>0.5×</option><option value=1 selected>1×</option></select><select id=res aria-label="Lebar render"><option>752</option><option selected>1128</option><option>1692</option></select><button id=orbit>Orbit</button><button id=reset>Kamera film</button><button id=hide>Tanpa panel</button></footer>
-<script type=module src="./main.js"></script></html>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Twister • Studi gerak</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      height: 100dvh;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background: #0a111e;
+      color: #fbf5df;
+      font: 15px system-ui;
+    }
+
+    /* Rasio kamera film tetap 2,35 banding 1 saat ukuran jendela berubah. */
+    canvas {
+      display: block;
+      width: min(100vw, 235vh);
+      height: auto;
+      aspect-ratio: 2.35;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    header, footer {
+      position: fixed;
+      left: 4vw;
+      right: 4vw;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      z-index: 1;
+      text-shadow: 0 2px 4px #000;
+    }
+
+    header { top: 3vh; pointer-events: none; }
+    b { font: 22px Georgia; }
+    small { font: 12px monospace; color: #f4cb82; letter-spacing: 1px; }
+
+    footer {
+      bottom: 2vh;
+      flex-wrap: wrap;
+      padding: 10px;
+      background: #121d2dee;
+      border-radius: 12px;
+    }
+
+    button, select {
+      cursor: pointer;
+      background: #263446;
+      color: #fff9e4;
+      border: none;
+      border-radius: 6px;
+      font: 14px system-ui;
+      padding: 7px 10px;
+    }
+
+    #go { background: #f7b769; color: #201700; min-width: 66px; }
+    #seek { accent-color: #f7b769; flex: 1; min-width: 80px; }
+    #clock { font: 13px monospace; }
+    #load {
+      position: absolute;
+      background: #151e17ee;
+      padding: 19px;
+      border-radius: 9px;
+    }
+
+    body.clean header, body.clean footer { display: none; }
+
+    @media (max-width: 740px) {
+      header, footer { gap: 5px; left: 1%; right: 1%; }
+      b { font-size: 17px; }
+      small, select, button, #clock { font-size: 11px; }
+      footer { padding: 4px; }
+    }
+  </style>
+
+  <!-- Modul lokal supaya presentasi bisa berjalan tanpa internet. -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./lib/three.module.js",
+        "three/addons/controls/OrbitControls.js": "./lib/OrbitControls.js",
+        "three/addons/loaders/GLTFLoader.js": "./lib/GLTFLoader.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header>
+    <b>Twister</b>
+    <small>WE GOT COWS! &nbsp; / &nbsp; <span id="shot">01 / 31</span></small>
+  </header>
+
+  <div id="load" role="status">Memuat tekstur dan model…</div>
+
+  <footer>
+    <button id="go">Jeda</button>
+    <input id="seek" type="range" min="0" max="84" step="0.001" value="0" aria-label="Waktu">
+    <span id="clock">00:00 / 01:24</span>
+
+    <select id="cuts" aria-label="Adegan">
+      <option value="0">01 · Danau</option>
+      <option value="5.37">02 · Kabin</option>
+      <option value="9.46">03 · Wiper</option>
+      <option value="19.87">04 · Pusaran</option>
+      <option value="25.38">05 · Kamera</option>
+      <option value="28.43">06 · Telepon</option>
+      <option value="41.22">07 · Melissa</option>
+      <option value="46.16">08 · Sapi pertama</option>
+      <option value="56.48">09 · Sapi kedua</option>
+      <option value="61.24">10 · Percakapan</option>
+      <option value="71.66">11 · Genangan</option>
+      <option value="73.18">12 · Pikap</option>
+      <option value="78.76">13 · Setir</option>
+      <option value="80.88">14 · Ban</option>
+    </select>
+
+    <select id="speed" aria-label="Kecepatan">
+      <option value="0.25">0.25×</option>
+      <option value="0.5">0.5×</option>
+      <option value="1" selected>1×</option>
+    </select>
+    <select id="res" aria-label="Lebar render">
+      <option>752</option>
+      <option selected>1128</option>
+      <option>1692</option>
+    </select>
+    <button id="orbit" aria-pressed="false">Orbit</button>
+    <button id="reset">Kamera film</button>
+    <button id="hide">Tanpa panel</button>
+  </footer>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
