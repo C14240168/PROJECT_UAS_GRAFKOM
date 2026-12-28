@@ -1,5 +1,5 @@
 TWISTER   /   WE GOT COWS!   •   00:00–01:24
-Studi animasi untuk tugas grafika komputer berdasarkan potongan Twister (1996) yang diunggah pengguna. Tidak menyertakan cuplikan atau soundtrack dari film.
+Studi animasi untuk tugas grafika komputer berdasarkan potongan Twister (1996) yang diunggah pengguna. Folder Twister tidak menyertakan cuplikan atau soundtrack film. HTML pembanding di luar folder ini memakai cuplikan unggahan untuk tinjauan pribadi.
 
 Model berasal dari aset yang diunggah pengguna. Kredit mengacu pada metadata GLB dan katalog Sketchfab. Lisensi katalog CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Aset diatur ulang skala dan orientasinya. Perubahan visual tambahan tercantum per aset.
 
@@ -73,4 +73,19 @@ https://polyhaven.com/a/gravel_road — warna dasar jalan
 https://polyhaven.com/a/overcast_soil_puresky — HDR dikonversi menjadi sky.jpg
 Three.js • MIT • lib/LICENSE.txt
 
-Kabin khusus, kamera SLR sederhana, efek partikel, rotasi, gerak tulang, pengaturan kamera, dan shader dibuat untuk studi ini. Model ram.glb (alternatif modern) dan rack.glb tidak dipakai. File sumber bush.glb ada di ZIP unggahan, pemutar memakai hasil render bush.png.
+Kabin khusus, kamera SLR sederhana, efek partikel, rotasi, gerak tulang, pengaturan kamera, dan shader dibuat untuk studi ini. Model ram.glb (alternatif modern) dan rack.glb tidak dipakai. Pemutar memakai hasil render bush.png dari proyek awal. Tekstur ini dipasang pada bidang yang saling menyilang. Rumput dan tanggul dibentuk melalui kode.
+
+Air danau • Three.js
+Water.js r180, modul Water dari Three.js, disalin ke lib/Water.js
+https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/objects/Water.js
+https://threejs.org/docs/pages/Water.html
+Tekstur normal dari contoh Three.js, disimpan di assets/waternormals.jpg
+https://threejs.org/examples/textures/waternormals.jpg
+Contoh penerapan
+https://threejs.org/examples/webgl_shaders_ocean.html
+Pemetaan UV disesuaikan di main.js untuk mengimbangi perpindahan lingkungan.
+Parameter cahaya, waktu dan distorsi disesuaikan untuk suasana badai.
+
+noise.png dan drops.png diperoleh dari paket proyek awal. Sumber pembuat
+asli kedua gambar belum terverifikasi. noise.png ikut membentuk pola awan,
+kabut dan jalan basah. drops.png digunakan untuk tetesan pada kaca.

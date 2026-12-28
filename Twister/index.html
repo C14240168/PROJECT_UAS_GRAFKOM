@@ -62,6 +62,7 @@
     }
 
     #go { background: #f7b769; color: #201700; min-width: 66px; }
+    #ripples[aria-pressed="true"] { background: #245555; color: #ceffec; }
     #seek { accent-color: #f7b769; flex: 1; min-width: 80px; }
     #clock { font: 13px monospace; }
     #load {
@@ -106,20 +107,20 @@
     <span id="clock">00:00 / 01:24</span>
 
     <select id="cuts" aria-label="Adegan">
-      <option value="0">01 · Danau</option>
-      <option value="5.37">02 · Kabin</option>
-      <option value="9.46">03 · Wiper</option>
-      <option value="19.87">04 · Pusaran</option>
-      <option value="25.38">05 · Kamera</option>
-      <option value="28.43">06 · Telepon</option>
-      <option value="41.22">07 · Melissa</option>
-      <option value="46.16">08 · Sapi pertama</option>
-      <option value="56.48">09 · Sapi kedua</option>
-      <option value="61.24">10 · Percakapan</option>
-      <option value="71.66">11 · Genangan</option>
-      <option value="73.18">12 · Pikap</option>
-      <option value="78.76">13 · Setir</option>
-      <option value="80.88">14 · Ban</option>
+      <option value="0.0">01 · Danau</option>
+      <option value="4.75">02 · Kabin</option>
+      <option value="9.708333333333334">03 · Wiper</option>
+      <option value="19.666666666666668">04 · Pusaran</option>
+      <option value="24.5">05 · Kamera</option>
+      <option value="27.666666666666668">06 · Telepon</option>
+      <option value="41.333333333333336">07 · Melissa</option>
+      <option value="46.208333333333336">08 · Sapi pertama</option>
+      <option value="55.833333333333336">09 · Sapi kedua</option>
+      <option value="61.0">10 · Percakapan</option>
+      <option value="71.875">11 · Genangan</option>
+      <option value="73.16666666666667">12 · Pikap</option>
+      <option value="78.83333333333333">13 · Setir</option>
+      <option value="81.95833333333333">14 · Ban</option>
     </select>
 
     <select id="speed" aria-label="Kecepatan">
@@ -132,6 +133,7 @@
       <option selected>1128</option>
       <option>1692</option>
     </select>
+    <button id="ripples" aria-pressed="true" title="Tampilkan atau hilangkan riak danau (T)">Riak aktif</button>
     <button id="orbit" aria-pressed="false">Orbit</button>
     <button id="reset">Kamera film</button>
     <button id="hide">Tanpa panel</button>

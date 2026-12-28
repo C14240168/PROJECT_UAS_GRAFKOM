@@ -16,13 +16,14 @@ SUSUNAN PROYEK
 
 index.html   Tampilan, panel kontrol, import map, dan pemanggilan main.js.
 main.js      Semua kode adegan, kamera, material, shader, kontrol, dan animasi.
-assets/      12 model GLB dan 5 tekstur asli.
+assets/      12 model GLB dan 6 tekstur, termasuk waternormals.jpg.
 lib/         Three.js r180 dan GLTFLoader lokal dari proyek awal. OrbitControls
              berasal dari contoh kuliah dan memiliki lisensi MIT tersendiri
              di lib/OrbitControls-LICENSE.txt.
 render/      Program ekspor video opsional.
 package.json Pengaturan modul JavaScript untuk Node.js.
 Kredit.txt   Sumber dan kredit aset.
+Presentasi.txt Penjelasan singkat dengan waktu contoh dan nama fungsi.
 
 MODEL KARAKTER
 
@@ -43,6 +44,11 @@ createScene          Menyiapkan scene dan kamera perspektif.
 setupControls        Mengatur OrbitControls dan kamera manual.
 loadAssets           Memuat tekstur serta model dengan TextureLoader dan GLTFLoader.
 buildScene           Menata objek, bahan, dan kelompok induk-anak.
+centerX, roadHeight  Menentukan belokan dan elevasi jalan.
+plantPatch           Membangun semak dan rumpun rumput di bahu jalan.
+moveLandscape        Mengatur lintasan kendaraan dan objek di sekitar jalan.
+new Water            Membuat permukaan danau dengan modul Water.js lokal.
+updateWater          Menggerakkan riak dan menstabilkan koordinat tekstur.
 createPerson         Memetakan tulang dan menempatkan karakter di kursi.
 createFace           Membentuk mata, alis, dan mulut setiap karakter.
 animateFace          Mengatur kedipan mata, gerak alis, dan gerak mulut.
@@ -53,8 +59,9 @@ fragmentShader       Menghitung warna, arah cahaya, pantulan, air dan transparan
 setupPostProcessing  Menambahkan efek hujan dan tetesan air pada hasil render.
 animate              Memperbarui waktu dan menggambar setiap frame.
 
-Kode dari film.js dan shader.js sudah digabung ke main.js. Gunakan index.html
-dan main.js dari paket yang sama.
+Jalankan index.html dan edit main.js untuk revisi ini. film.js dan shader.js
+merupakan berkas lama dari unggahan yang disimpan untuk referensi kode.
+Keduanya tidak dimuat oleh halaman dan masih merujuk model versi lama.
 
 KONTROL
 
@@ -65,12 +72,13 @@ Orbit lalu seret   Putar kamera mengelilingi pusat adegan.
 Roda mouse         Ubah sudut pandang lensa.
 Q dan E            Miringkan kamera.
 R                  Kembalikan kamera film.
+T atau Riak aktif  Bandingkan riak dan air tenang saat video dijeda di detik 23.
 H                  Sembunyikan atau tampilkan panel.
 Menu adegan        Lompat ke salah satu dari 14 penanda.
 
 PETA ADEGAN
 
-00:00–00:05  Pikap menuju jalan di antara dua pusaran.
+00:00–00:05  Pikap menuruni jalan berbelok di tepi danau.
 00:05–00:25  Percakapan, pandangan dari kaca depan, wiper dan sensor cuaca.
 00:25–00:46  Kamera Jo, telepon Melissa dan reaksi penumpang.
 00:46–00:59  Dua lintasan sapi dan reaksi di kabin.
@@ -98,4 +106,6 @@ python render/movie.py all
 
 Data sementara disimpan di render/data/. Video ditulis sebagai Twister-84.mp4
 di folder induk Twister. Program ekspor akan menimpa MP4 dengan nama yang sama.
-Efek transparansi, warna dan sampling renderer offline bisa sedikit berbeda.
+Water.js menggunakan kamera cermin di peramban. Eksportir Python memakai
+pendekatan pantulan langit dengan normal map yang sama. Hasil ekspor bisa
+berbeda dari WebGL. Pemutar perbandingan direkam langsung dari WebGL.

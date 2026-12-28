@@ -15,7 +15,7 @@ quad=ctx.vertex_array(post,[])
 def tex(f):
  im=Image.open(f).convert('RGBA')
  t=ctx.texture(im.size,4,im.tobytes());t.build_mipmaps();textures.append(t);return t
-for i,n in enumerate(['noise.png','sky.jpg','drops.png','road.jpg','bush.png']):tex('assets/'+n).use(i+1)
+for i,n in enumerate(['noise.png','sky.jpg','drops.png','road.jpg','bush.png','waternormals.jpg']):tex('assets/'+n).use(i+1)
 for i in range(raw['texs']):tex(base/('tex'+str(i)))
 for p in programs:
  for k,n in enumerate(['noiseMap','skyTex']):p[n].value=k+1
@@ -40,7 +40,7 @@ def draw(a):
   q=40+17*i
   if not a[q]:continue
   p=programs[int(skin>=0)];p['modelMatrix'].write(a[q+1:q+17]);p['k'].value=k;p['paint'].value=tuple(c);p['alpha'].value=alpha
-  textures[5+texid if texid>=0 else 4 if k==9 else 3].use(0);p['tex'].value=0
+  textures[6+texid if texid>=0 else 5 if k==3 else 4 if k==9 else 3].use(0);p['tex'].value=0
   if skin>=0:p['bones'].write(a[offset+skin*896:offset+(skin+1)*896])
   fb.depth_mask=alpha>=1;va[id].render()
  dest.use();ctx.disable(gl.DEPTH_TEST|gl.BLEND);color.use(0)

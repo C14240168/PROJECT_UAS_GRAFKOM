@@ -1,16 +1,17 @@
 // --- Import Three.js ---
 import * as THREE from 'three';
+import { Water } from './lib/Water.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // --- Pengaturan film ---
-// Tiap angka adalah waktu mulai satu shot dalam detik. Angka terakhir menandai akhir film.
-const shotTimes = [
-  0, 5.37, 7.57, 9.46, 15.54, 18.97, 19.87, 25.38,
-  28.43, 32.84, 35.49, 38.18, 41.22, 46.16, 49.38, 51.21,
-  52.96, 56.48, 59.08, 61.24, 62.9, 65.26, 66.55, 68.95,
-  70.25, 71.66, 73.18, 78.76, 80.88, 81.9, 82.69, 84
+// Awal setiap bagian pada 24 fps. Frame terakhir menandai akhir cuplikan.
+const shotFrames = [
+  0, 114, 188, 233, 342, 437, 472, 588, 664, 760, 836, 930,
+  992, 1109, 1183, 1232, 1270, 1340, 1406, 1464, 1499, 1546,
+  1597, 1651, 1681, 1725, 1756, 1892, 1944, 1967, 1981, 2016
 ];
+const shotTimes = shotFrames.map(frame => frame / 24);
 const duration = shotTimes.at(-1);
 const aspectRatio = 2.35;
 const fps = 24;
@@ -131,7 +132,7 @@ function setupControls(camera, canvas, requestDraw) {
 }
 
 // --- TextureLoader dan GLTFLoader ---
-const textureFiles = ['sky.jpg', 'road.jpg', 'noise.png', 'drops.png', 'bush.png'];
+const textureFiles = ['sky.jpg', 'road.jpg', 'noise.png', 'drops.png', 'bush.png', 'waternormals.jpg'];
 const billModel = 'business_male_4__low_poly_style';
 const joModel = 'business_female_4__low_poly_style';
 const modelNames = [
@@ -205,7 +206,7 @@ function buildScene(models, textures = {}) {
   const truck = createGroup(exterior);
   const cabin = createGroup(interior);
   const white = [1, 1, 1];
-  const red = [0.68, 0.074, 0.076];
+  const red = [0.62, 0.066, 0.065];
   const rubber = [0.054, 0.055, 0.063];
   const steel = [0.43, 0.46, 0.49];
   const trim = [0.167, 0.17, 0.18];
@@ -283,29 +284,236 @@ function buildScene(models, textures = {}) {
   }
 
   // --- Lingkungan danau, jalan dan langit ---
-  const sky = createMesh(scene, new THREE.SphereGeometry(880, 36, 20), white, 0, 0, 0, 1);
-  const road = createMesh(scene, planeGeometry, white, 0, 0, 0, 2, 1, textures.road);
-  road.rotation.x = -PI / 2;
-  road.scale.set(10.8, 1600, 1);
-  const lake = createMesh(scene, planeGeometry, white, 0, -0.62, 0, 3);
+  const sky = createMesh(scene, new THREE.SphereGeometry(880, 48, 28), white, 0, 0, 0, 1);
+  const terrain = createGroup();
+  // s adalah jarak sepanjang arah -Z dalam meter. Satu fungsi dipakai untuk
+  // membangun permukaan dan menempatkan pikap, kamera, tiang serta tanaman.
+  function centerX(s) {
+    const bend = (start, end) => smoothStep(start, end, s);
+    return 7.55 * bend(4, 86) - 4.2 * bend(85, 178)
+      + 4.8 * bend(204, 403) - 9.1 * bend(435, 601)
+      + 13.4 * bend(653, 756) - 7.4 * bend(756, 849)
+      + 4.5 * sin(s * 0.009) * bend(835, 950)
+      + 8 * bend(1390, 1515) - 16 * bend(1530, 1650);
+  }
+
+  function roadHeight(s) {
+    return 7.95 * (1 - smoothStep(-44, 90, s)) + 0.16 * sin(s * 0.023)
+      + 0.82 * (smoothStep(583, 690, s) - smoothStep(703, 795, s))
+      + 2.2 * smoothStep(1460, 1610, s);
+  }
+  function bank(s) {
+    return 1 - smoothStep(58, 108, s)
+      + smoothStep(578, 631, s) - smoothStep(712, 759, s)
+      + smoothStep(1498, 1550, s);
+  }
+  function edge(s, side) {
+    return 6.55 + 0.47 * sin(s * 0.18 + side) + 0.25 * sin(0.45 * s)
+      + (32 + 5 * cos(0.104 * s + side)) * bank(s);
+  }
+  function groundY(s, x) {
+    const d = Math.abs(x);
+    const h = roadHeight(s);
+    if (d <= 3.45) return h - 0.009 * d;
+    const lip = edge(s, Math.sign(x));
+    const grass = h - 0.03 + (0.11 + 0.07 * sin(s * 0.73 + x)) * smoothStep(3.45, 5, d)
+      + bank(s) * smoothStep(5, 20, d) * (0.4 * cos(x * 0.29 + s * 0.12) - 0.38);
+    return lerp(grass, -1.4, smoothStep(lip, lip + 3.8, d));
+  }
+  const shore = [];
+  const roadUV = [];
+  const indices = [];
+  for (let j = 0; j <= 1160; j++) {
+    const s = -300 + 2 * j;
+    const section = side => {
+      const width = edge(s, side);
+      return [1.2, 3.45, 4.3, 5.35, width, width + 1.2, width + 2.4, width + 3.8].map(x => side * x);
+    };
+    const row = [...section(-1).reverse(), 0, ...section(1)];
+    row.forEach((x, i) => {
+      const p = shore.length / 3;
+      shore.push(centerX(s) + x, groundY(s, x), -s);
+      roadUV.push(x, s);
+      if (j && i) {
+        const a = p - row.length;
+        indices.push(a - 1, a, p, a - 1, p, p - 1);
+      }
+    });
+  }
+
+  // Gabungkan objek kecil dengan material yang sama menjadi satu geometri.
+  function meshData(positions, uv, faces) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(faces);
+    g.computeVertexNormals();
+    return g;
+  }
+  const road = createMesh(terrain, meshData(shore, roadUV, indices), white, 0, 0, 0, 2, 1, textures.road);
+  // --- Air danau: bidang, normal map dan pantulan Water.js ---
+  const lakeSurface = new THREE.PlaneGeometry(1950, 3350);
+  const rippleStrength = 1.25;
+  let lake;
+  if (textures.waternormals) {
+    // Kanal RGB pada normal map menyimpan arah normal, bukan warna air.
+    const waterNormals = textures.waternormals;
+    waterNormals.wrapS = waterNormals.wrapT = THREE.RepeatWrapping;
+    lake = new Water(lakeSurface, {
+      textureWidth: 512, textureHeight: 256,
+      waterNormals,
+      sunDirection: vector(-0.38, 0.73, -0.66).normalize(),
+      sunColor: 0x516280,
+      waterColor: 0x244a59,
+      distortionScale: rippleStrength,
+      fog: false
+    });
+    lake.material.uniforms.size.value = 3.45;
+    // Di proyek ini lingkungan bergeser relatif terhadap mobil. Kembalikan
+    // koordinat danau sebelum membaca tekstur agar pola tetap di danau.
+    lake.material.uniforms.offsetXZ = { value: new THREE.Vector2() };
+    lake.material.fragmentShader = 'uniform vec2 offsetXZ;\n' + lake.material.fragmentShader
+      .replace('worldPosition.xz * size', '(worldPosition.xz + offsetXZ) * size')
+      // Kabut di atas air mengurangi kontras pantulan yang jauh.
+      .replace('vec4( outgoingLight, alpha )',
+        'vec4( mix(outgoingLight, vec3(0.206, 0.287, 0.393), 0.36 + 0.39 * smoothstep(14.0, 165.0, distance)), alpha )');
+    terrain.add(lake);
+  } else {
+    // Eksportir data Node tidak memiliki WebGLRenderer untuk kamera cermin.
+    // Renderer Python memakai normal map yang sama dan pendekatan warna langit.
+    lake = createMesh(terrain, lakeSurface, white, 0, 0, 0, 3);
+  }
+  lake.position.set(0, -0.83, -740);
   lake.rotation.x = -PI / 2;
-  lake.scale.set(1700, 1700, 1);
-  for (const h of [1, -1]) {
-    createBox(scene, [0.092, 0.121, 0.102], 5.33 * h, -0.4, 0, 0.16, 0.8, 1500);
+  // Perbandingan untuk presentasi. Normal seragam memberi bidang tenang
+  // dengan pantulan cermin yang sama, tanpa pembelokan akibat riak.
+  const flatNormal = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1);
+  flatNormal.needsUpdate = true;
+  function setRipples(enabled) {
+    if (!lake.isWater) return;
+    const u = lake.material.uniforms;
+    u.normalSampler.value = enabled ? textures.waternormals : flatNormal;
+    u.distortionScale.value = enabled ? rippleStrength : 0;
+  }
+
+  function updateWater(t, s) {
+    if (!lake.isWater) return;
+    lake.material.uniforms.time.value = t * 0.72;
+    lake.material.uniforms.offsetXZ.value.set(centerX(s), -s);
+  }
+
+  // Vegetasi memakai bush.png dan bilah rumput tiga dimensi. Benih konstan
+  // menjaga posisi tumbuhan saat diputar ulang atau melompat ke detik tertentu.
+  let seed = 202612;
+  function random() {
+    seed = (1664525 * seed + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  const plants = [];
+  function plantPatch(start, side) {
+    const leaves = [], uv = [], faces = [];
+    const grass = [], colors = [], blades = [];
+    function shrub(s, d, height, spread) {
+      // Pertahankan garis pandang ke danau di celah antara pepohonan.
+      if (s < 100) {
+        const margin = Math.abs((side * d + centerX(s) - 3.72) / Math.max(1, s + 8.6) + 0.19);
+        const outer = smoothStep(0.335, 0.48, margin);
+        if (s < 1 && margin < 0.62) return;
+        height *= lerp(0.44, 1.17, outer) * (0.95 + 0.16 * cos(0.57 * s + d));
+        spread *= 0.76;
+      } else if (s > 570 && s < 773) {
+        height *= (0.37 + 0.14 * sin(s + d)) * (1 - 0.54 * smoothStep(696, 738, s));
+        spread *= 0.69;
+      } else {
+        height *= 0.67;
+        spread *= 0.78;
+      }
+      const x = centerX(s) + side * d;
+      const y = groundY(s, d * side) - height * 0.095;
+      const rot = random() * PI;
+      for (let q = 0; q < 3; q++) {
+        const dx = 0.5 * spread * cos(rot + q * PI / 3);
+        const dz = 0.5 * spread * sin(rot + q * PI / 3);
+        const i = leaves.length / 3;
+        leaves.push(x - dx, y, -s - dz, x + dx, y, -s + dz,
+          x + dx - 0.12 * height, y + height, -s + dz, x - dx - 0.12 * height, y + height, -s - dz);
+        uv.push(0, 1, 1, 1, 1, 0, 0, 0);
+        faces.push(i, i + 1, i + 2, i, i + 2, i + 3);
+      }
+    }
+    for (let j = 0; j < 80; j++) {
+      const s = start + j + random();
+      if (bank(s) > 0.10) {
+        const depth = edge(s, side) - 5;
+        for (let n = 0; n < 4; n++) {
+          const d = 5.35 + random() * depth;
+          const h = 1.3 + random() * min(d * 0.47, 5.3);
+          shrub(s, d, h, h * (0.93 + random() * 0.73));
+        }
+        if (random() < 0.77) shrub(s, 4.8 + random() * 2, 0.9 + random() * 2.05, 2 + random() * 1.6);
+      }
+      if (random() < 0.49) shrub(s, 4.6 + random() * 1.48, 0.34 + random() * 0.57, 0.8 + random() * 1.62);
+      for (let n = 0; n < 28; n++) {
+        const z = -s - random();
+        const d = side * (3.62 + 2.58 * random());
+        const x = centerX(-z) + d;
+        const y = groundY(-z, d) - 0.055;
+        const h = (0.15 + 0.36 * random()) * smoothStep(3.46, 4.46, Math.abs(d));
+        const tone = 0.33 + 0.57 * random();
+        const lean = 0.24 * (random() - 0.5);
+        for (let a = 0; a < 3; a++) {
+          const i = grass.length / 3;
+          const dx = 0.045 * cos(2.1 * a), dz = 0.045 * sin(2.1 * a);
+          grass.push(x - dx, y, z - dz, x + dx, y, z + dz, x + lean + 0.105 * (a - 1), y + h * (0.67 + random() * 0.6), z + dz * 2);
+          colors.push(tone, 0, tone, 0, tone, 1);
+          blades.push(i, i + 1, i + 2);
+        }
+      }
+    }
+    plants.push({
+      s: start + 40,
+      bushes: createMesh(terrain, meshData(leaves, uv, faces), white, 0, 0, 0, 9, 1, textures.bush),
+      grass: createMesh(terrain, meshData(grass, colors, blades), white, 0, 0, 0, 14)
+    });
+  }
+  for (let s = -160; s < 1760; s += 80) {
+    plantPatch(s, -1);
+    plantPatch(s, 1);
   }
 
   // Tiang telepon di kiri dan patok di kanan jalan.
   const poles = [];
   const roadMarkers = [];
-  for (let i = 0; i < 12; i++) {
-    const p = addModel('pole', scene, 8.6, 'y', true);
+  for (let i = 0; i < 15; i++) {
+    const p = addModel('pole', terrain, 6.45, 'y', true);
     p.parts[0].visible = false;
-    setMaterial(p.parts[1], 0, [0.24, 0.216, 0.19]);
-    p.position.set(-4.14, 4.3, 0);
+    setMaterial(p.parts[1], 0, [0.183, 0.163, 0.146]);
     poles.push(p);
   }
-  for (let i = 0; i < 24; i++) {
-    roadMarkers.push(createBox(scene, trim, 4.24, 0.33, 0, 0.13, 0.66, 0.12));
+  for (let i = 0; i < 27; i++) {
+    roadMarkers.push(createBox(terrain, trim, 0, 0, 0, 0.13, 0.68, 0.12));
+  }
+  function moveLandscape(s) {
+    terrain.position.set(-centerX(s), -roadHeight(s), s);
+    const dx = centerX(s + 0.5) - centerX(s - 0.5);
+    const dy = roadHeight(s + 0.5) - roadHeight(s - 0.5);
+    exterior.rotation.set(Math.atan2(dy, Math.hypot(1, dx)), -Math.atan(dx), 0, 'YXZ');
+    interior.quaternion.copy(exterior.quaternion);
+    poles.forEach((p, i) => {
+      const at = 51 * (Math.floor(s / 51) + i - 5) + 17;
+      p.visible = at > 139 && at < 1495;
+      p.position.set(centerX(at) - 4.93, groundY(at, -4.93) + 3.23, -at);
+    });
+    roadMarkers.forEach((p, i) => {
+      const at = 14 * (Math.floor(s / 14) + i - 8) + 3;
+      p.visible = at > 95 && at < 1495;
+      p.position.set(centerX(at) + 4.22, groundY(at, 4.22) + 0.3, -at);
+    });
+    const viewS = s < 88 ? 0 : s;
+    for (const patch of plants) {
+      patch.bushes.visible = Math.abs(patch.s - viewS) < 242;
+      patch.grass.visible = Math.abs(patch.s - viewS) < 103;
+    }
   }
 
   // --- Tornado, kabut dan partikel air ---
@@ -319,9 +527,9 @@ function buildScene(models, textures = {}) {
   }
   for (let i = 0; i < 2; i++) {
     const m = addModel('tornado', scene, 100, 'y', true);
-    m.scale.multiply(vector(0.188, 1, 0.188));
+    m.scale.multiply(vector(0.259, 1, 0.259));
     for (const o of m.parts) {
-      setMaterial(o, 4, white, 0.405);
+      setMaterial(o, 4, white, 0.45);
     }
     const mixer = new THREE.AnimationMixer(m.children[0]);
     mixer.clipAction(models.tornado.animations[0]).play();
@@ -406,8 +614,9 @@ function buildScene(models, textures = {}) {
   for (const h of [-1, 1]) {
     createBox(truck, steel, h * 0.74, 1.89, -0.42, 0.047, 0.14, 0.072);
   }
+  const markerLights = [];
   for (let i = 0; i < 5; i++) {
-    createBox(truck, [1, 0.52, 0.16], (i - 2) * 0.36, 1.91, -0.98, 0.11, 0.069, 0.12, 12);
+    markerLights.push(createBox(truck, [1, 0.52, 0.16], (i - 2) * 0.36, 1.91, -0.98, 0.11, 0.069, 0.12, 12));
   }
 
   // --- Kabin, kursi dan kaca samping ---
@@ -647,7 +856,7 @@ function buildScene(models, textures = {}) {
 
     // Arah pandang berubah saat sapi melintas dan saat pikap tergelincir.
     const followCow = smoothStep(46.23, 48.68, t) - smoothStep(49, 50.5, t)
-      - smoothStep(56.5, 58.84, t) + smoothStep(59, 61.5, t);
+      - smoothStep(55.83, 58.33, t) + smoothStep(58.58, 60.96, t);
     const jolt = smoothStep(78.8, 79.6, t) - smoothStep(80, 80.92, t);
     for (const [i, o] of passengers.entries()) {
       const h = o.head;
@@ -698,7 +907,7 @@ function buildScene(models, textures = {}) {
     jo.rig.position.x -= 0.361 * jolt;
     jo.rig.position.z -= 0.084 * jolt;
     jo.rig.rotation.z = -0.19 * jolt;
-    const liftCamera = smoothStep(24.44, 25.48, t) - smoothStep(27.14, 28.38, t);
+    const liftCamera = smoothStep(23.95, 24.96, t) - smoothStep(26.74, 27.85, t);
     slrCamera.position.set(0.542, 1.168 + liftCamera * 0.356 + 0.014 * sin(5 * t), -0.283 + liftCamera * 0.075);
     slrCamera.rotation.y = 0.17 + 0.06 * sin(t * 2);
     const rightGrip = slrCamera.localToWorld(vector(0.081, -0.003, -0.01));
@@ -714,7 +923,7 @@ function buildScene(models, textures = {}) {
     animateFace(melissa, t, melissaSpeaking);
 
     // Melissa mendekatkan telepon ke telinga.
-    const phoneCall = smoothStep(28.08, 30.03, t) - smoothStep(69.65, 71, t);
+    const phoneCall = smoothStep(26.81, 28.25, t) - smoothStep(69.65, 71, t);
     const fear = smoothStep(43.1, 44.04, t) - smoothStep(45.37, 46.5, t);
     phone.position.copy(melissa.head.localToWorld(vector())).add(vector(-0.101, 0.038, -0.049));
     phone.position.lerp(vector(-0.159, 1.037, 0.59), 1 - phoneCall);
@@ -731,10 +940,6 @@ function buildScene(models, textures = {}) {
   windshield.rotation.x = 0.34;
   const roof = createBox(cabin, red, 0, 2.04, -0.55, 2.23, 0.107, 1.13, 11);
   const hood = createBox(cabin, red, 0, 1.023, -1.84, 2.08, 0.148, 1.59, 11);
-  const bushes = [];
-  for (let i = 0; i < 32; i++) {
-    bushes.push(createMesh(scene, planeGeometry, [0.48, 0.55, 0.53], 0, 1, 0, 9, 1, textures.bush));
-  }
 
   // Siluet penumpang hanya dipakai saat kamera berada di luar kendaraan.
   const silhouettes = createGroup(truck, 0, 0, -0.346);
@@ -754,7 +959,7 @@ function buildScene(models, textures = {}) {
   // --- Animasi objek berdasarkan waktu film ---
   // Indeks shot dimulai dari 0. progress bergerak dari 0 ke 1 di dalam satu shot.
   function updateScene(t) {
-    const shot = shotTimes.findLastIndex(x => t >= x);
+    const shot = min(shotTimes.length - 2, shotTimes.findLastIndex(x => t >= x));
     const progress = (t - shotTimes[shot]) / (shotTimes[shot + 1] - shotTimes[shot]);
     const isExterior = [0, 6, 11, 25, 26, 28, 29, 30].includes(shot);
     const driverView = [3, 9, 13, 17].includes(shot);
@@ -775,29 +980,25 @@ function buildScene(models, textures = {}) {
     }
     anemometer.rotation.y = t * 12;
 
-    // Geser objek di tepi jalan relatif terhadap jarak tempuh pikap.
-    poles.forEach((p, i) => p.position.z = -308 + 36 * i + distance % 36);
-    roadMarkers.forEach((p, i) => p.position.z = -177 + i * 11 + distance % 11);
-    bushes.forEach((p, i) => {
-      const z = distance - 4 - i % 16 * 3.6;
-      p.position.set((i < 16 ? 1 : -1) * (5.43 + 1.2 * sin(i * 42)), 1.05, z);
-      p.visible = z < 64 && z > -80;
-      p.scale.set(5, 3.5 + 0.6 * sin(i), 1);
-    });
+    moveLandscape(distance);
+    updateWater(t, distance);
 
     // Posisikan kedua tornado dan sesuaikan waktu klip animasi bawaan GLB.
     for (let i = 0; i < 2; i++) {
       const { vortex, mixer } = tornadoes[i];
-      let x = i ? 53 : -45;
-      let z = -(i ? 282 : 166) + distance * 0.57;
-      if (t >= 19.87 && t < 25.38) {
-        x = i ? -60 + 4 * cos(t) : -57;
+      let x = shot === 0 ? (i ? 88 : -91) : (i ? 113 : -45);
+      let z = shot === 0 ? -(i ? 330 : 190) + distance : -(i ? 282 : 166) + distance * 0.57;
+      if (shot === 0) x -= centerX(distance);
+      vortex.visible = i === 0 || (shot !== 0 && shot !== 3 && shot !== 6);
+
+      if (shot === 6) {
+        x = i ? -60 + 4 * cos(t) : -63;
         z = -67 + 12 * (t - 20) + i * 15;
-      } else if (t >= 25.38) {
+      } else if (shot >= 7) {
         const side = t < 50 ? -1 : 1;
         x = side * (34 + i * 13 + 4 * sin(t * 0.51));
         z = -54 + (t - 25.38) * 7.1 % 94 + i * 16;
-        if (shot === 9 || shot === 11) {
+        if (shot === 9) {
           x = -22;
           z = -51 + progress * 14 + i * 8;
         }
@@ -806,26 +1007,31 @@ function buildScene(models, textures = {}) {
           x = side * (22 + 12 * i);
         }
       }
-      if (t >= 73) {
-        x = 34 - 2.9 * (t - 73) + i * 7;
-        z = -26 + i * 8 + (t - 73) * 7.2;
+      if (shot === 11) {
+        x = i ? 92 : -38;
+        z = -94 + progress * 30;
       }
-      vortex.position.set(x, 49.5, z);
-      vortex.rotation.z = (i ? -0.095 : 0.104) + 0.04 * sin(t * 0.67 + i);
+      if (t >= 73) {
+        x = -83 + 1.6 * (t - 73) - i * 21;
+        z = -95 + i * 127 + (t - 73) * 17;
+      }
+      vortex.position.set(x, 49.3 * cos(shot === 0 ? 0.44 : 0.10) - roadHeight(distance), z);
+      vortex.rotation.z = (i ? -0.095 : 0.104) + 0.04 * sin(t * 0.67 + i) + (shot === 0 ? 0.33 : 0);
       mixer.setTime(t * 0.49);
       for (let l = 0; l < 15; l++) {
         const f = (l * 0.17 + t * 0.62) % 1;
         const p = mistParticles[i * 15 + l];
+        p.visible = vortex.visible;
         const size = 5 + f * 10;
-        p.position.set(x + sin(l * 37 + t * 3) * 6 * f + 49.5 * sin(vortex.rotation.z), 0.25 + f * 2.3, z + cos(l * 37 + t * 3) * 6 * f);
+        p.position.set(x + sin(l * 37 + t * 3) * 6 * f + 49.5 * sin(vortex.rotation.z), 0.1 - roadHeight(distance) + f * 2.3, z + cos(l * 37 + t * 3) * 6 * f);
         p.scale.set(size, size * 0.55, 1);
       }
     }
 
     // Kedua lintasan sapi memakai model yang sama dengan arah berlawanan.
     const secondPass = t > 54;
-    const cowProgress = secondPass ? smoothStep(56.45, 59.12, t) : smoothStep(46.08, 48.98, t);
-    cow.visible = (t >= 46.12 && t < 49.37) || (t >= 56.47 && t < 59.09);
+    const cowProgress = secondPass ? smoothStep(shotTimes[17], shotTimes[18], t) : smoothStep(shotTimes[13], shotTimes[14], t);
+    cow.visible = shot === 13 || shot === 17;
     cow.position.set((secondPass ? -1 : 1) * lerp(-10, 10, cowProgress), 3.08 + 1.22 * sin(PI * cowProgress) - cowProgress * 1.47, -14 + cowProgress * 5);
     cow.rotation.set(0.54 * cos(t * 3.2), 0.38 * sin(4 * t) + (secondPass ? PI : 0), -0.66 + 1.58 * cowProgress);
     if (interior.visible) {
@@ -839,6 +1045,10 @@ function buildScene(models, textures = {}) {
     // --- Kamera film ---
     // Tentukan FOV, posisi, titik pandang dan kemiringan untuk masing-masing shot.
     const setCamera = (f, at, target, tilt = 0) => {
+      if (shot !== 0) {
+        at.applyQuaternion(exterior.quaternion);
+        target.applyQuaternion(exterior.quaternion);
+      }
       camera.fov = f;
       camera.position.copy(at);
       camera.lookAt(target);
@@ -852,13 +1062,21 @@ function buildScene(models, textures = {}) {
     const shake = vector(0.008 * sin(17 * t), bump, 0.008 * sin(12 * t));
     const showCabin = () => setCamera(29.3, vector(0.02, 1.463, -2.24).add(shake), vector(0, 1.369, 0), bump * 0.41);
     switch (shot) {
-      case 0:
-        setCamera(23, vector(4.7, 4.13 + progress * 4, 12 + distance * 0.66), vector(-4, 0.14 + progress * 4, -50 + distance * 0.66), -0.015);
+      case 0: {
+        // Kamera bertahan di atas bukit ketika pikap menjauh ke tanggul.
+        const rise = smoothStep(0.0, 3.86, t);
+        const at = vector(3.7 - centerX(distance), 3.03 + roadHeight(-8) - roadHeight(distance), 9.7 + distance);
+        setCamera(23.4, at, at.clone().add(vector(-11.4, -5.4 + 9.44 * rise, -60)));
         break;
+      }
       case 1:
       case 4:
       case 10:
       case 23:
+        if (shot === 10 && t >= 37.5) {
+          focusOn(bill, vector(-0.026, 1.55, -0.779).add(shake), 23, 0.015);
+          break;
+        }
         setCamera(26, vector(0.065, 1.527, -0.862).add(shake), vector(0.32, 1.521, 0.126), bump);
         break;
       case 2:
@@ -868,12 +1086,12 @@ function buildScene(models, textures = {}) {
         focusOn(bill, vector(-0.026, 1.55, -0.779).add(shake), 23, 0.015);
         break;
       case 3:
-        setCamera(32, driverPosition, vector(-2.48 + 0.14 * sin(t), 2.01, -17), bump);
+        setCamera(32, driverPosition, vector(-3.41 + 0.19 * sin(t), 1.53, -17), bump);
         break;
       case 6:
         {
-          const a = 1.11 * smoothStep(19.95, 22.94, t);
-          setCamera(37, vector(0.12, 2.23, -0.13), vector(-20 * sin(a), 3.68, -20 * cos(a)), 0.042 * sin(t * 2));
+          const a = 1.14 * smoothStep(19.86, 22.82, t);
+          setCamera(37, vector(0.24, 2.61, 0.47), vector(-20 * sin(a) - 2.56, 2.89 + 0.28 * sin(t * 1.9), -20 * cos(a)), 0.042 * sin(t * 2));
           break;
         }
       case 7:
@@ -889,7 +1107,7 @@ function buildScene(models, textures = {}) {
         setCamera(39, driverPosition, vector(-11, 4.97, -22 + progress * 5), -0.04);
         break;
       case 11:
-        setCamera(31, vector(-1.192, 1.048, -0.43), vector(-5.8, 1.42, -13), bump);
+        setCamera(31, vector(-1.26, 1.372, -0.39), vector(-4.52, 2.95, -13), bump);
         break;
       case 12:
       case 16:
@@ -914,7 +1132,8 @@ function buildScene(models, textures = {}) {
         setCamera(24, vector(-1.34, 0.134, -5.67 + progress * 7), vector(-0.739, 0.117, -3.72 + progress * 6.55), 0.08);
         break;
       case 26:
-        setCamera(19.4, vector(-22, 2.08, -14 + progress * 41), vector(1.18, 1.66, -2.19), 0.016);
+        setCamera(24, vector(26, 1.6 + 2.63 * progress, -6 + progress * 38),
+          vector(0, 2.16, -1.42 * progress), 0.008);
         break;
       case 28:
         setCamera(21, vector(-1.18, 0.511, -12 + progress * 7.5), vector(0, 0.87, -0.6), -0.058);
@@ -929,7 +1148,9 @@ function buildScene(models, textures = {}) {
     // Sisakan sensor saat kamera berada di atas pikap.
     const showBody = shot !== 6;
     silhouettes.visible = showBody;
+    headlightGlows.forEach(p => p.visible = showBody && shot !== 0 && shot !== 11 && shot !== 26);
     truckBody.visible = showBody;
+    markerLights.forEach(light => light.visible = showBody);
     rearEquipment.station.visible = showBody;
     wheels.forEach(wheel => wheel.visible = showBody);
 
@@ -942,7 +1163,7 @@ function buildScene(models, textures = {}) {
       m.scale.set(1.54 * a + 0.24, 0.8 * a + 0.15, 1);
       m.visible = shot !== 6;
     });
-    for (const m of [...bushes, ...mistParticles, ...sprayParticles, ...headlightGlows]) {
+    for (const m of [...mistParticles, ...sprayParticles, ...headlightGlows]) {
       m.quaternion.copy(camera.quaternion);
     }
 
@@ -969,15 +1190,16 @@ function buildScene(models, textures = {}) {
     // Sesuaikan tetesan air, hujan dan sapuan wiper dengan letak kamera.
     effects.wipe = +driverView;
     effects.wet = driverView ? 0.93 : [7, 8, 12, 14, 18, 27].includes(shot) ? 0.61 : isExterior ? 0.058 : 0.083;
-    effects.rain = isExterior ? 0.89 : driverView ? 0.62 : 0.14;
+    effects.rain = shot === 0 ? 0.2 : isExterior ? 0.54 : driverView ? 0.56 : 0.14;
     return effects;
   }
 
-  return { updateScene, items, scene, camera, common };
+  return { updateScene, items, scene, camera, common, setRipples };
 }
 
 // --- Vertex shader untuk posisi objek dan gerak tulang ---
 const vertexShader = `
+uniform float k, t;
 #ifdef PERSON
 #ifndef USE_SKINNING
 attribute vec4 skinIndex, skinWeight;
@@ -995,6 +1217,11 @@ void main() {
   v = B * v;
   n = mat3(B) * n;
 #endif
+  if (k == 9.0 || k == 14.0) {
+    float tip = k == 9.0 ? 1.0 - uv.y : uv.y;
+    float wind = 0.72 + 0.24 * sin(position.z * 0.73 + position.x + t * 4.3);
+    v.x -= tip * tip * wind * (k == 9.0 ? 0.23 : 0.15);
+  }
   P = position;
   W = (modelMatrix * v).xyz;
   N = normalize(mat3(modelMatrix) * n);
@@ -1017,35 +1244,78 @@ float sat(float x) {
   return clamp(x, 0.0, 1.0);
 }
 
+// Garis pohon di seberang danau, dihitung juga pada arah pantulan.
+vec3 shoreColor(vec3 ray) {
+  float a = atan(ray.z, ray.x);
+  float thicket = noise2(vec2(a * 0.68 + 0.6, 0.68));
+  float rough = noise2(vec2(a * 4.9, 0.51));
+  float top = 0.004 + 0.005 * sin(7.0 * a) + 0.005 * thicket + 0.0048 * rough;
+  vec3 ridge = vec3(0.123, 0.179, 0.213) + thicket * 0.031 + rough * 0.017;
+  float gap = smoothstep(top - 0.0009, top + 0.0009, ray.y);
+  float back = smoothstep(top + 0.002, top + 0.011, ray.y);
+  return mix(ridge, mix(vec3(0.241, 0.284, 0.362), vec3(0.416, 0.476, 0.594), back), gap);
+}
+vec3 cloudLight(vec3 ray) {
+  vec2 p = vec2(0.5 + atan(ray.z, ray.x) * 0.15915, 0.5 - asin(clamp(ray.y, -1.0, 1.0)) * 0.318);
+  float h = max(0.0, ray.y);
+  vec2 q = ray.xz * 0.052 / (h + 0.127) + vec2(t * 0.0023, 0.0);
+  float m = noise2(q) * 0.64 + noise2(q * 2.63) * 0.27 + noise2(q * 6.1) * 0.09;
+  vec3 sky = texture2D(skyTex, p).rgb;
+  vec3 storm = vec3(0.188, 0.238, 0.348) + sky * 0.172 + (m - 0.5) * 0.32;
+  return mix(shoreColor(ray), storm, smoothstep(0.034, 0.125, ray.y));
+}
+
+
 void main() {
   vec3 E = W - cameraPosition, V = normalize(E), n = normalize(N), c = paint;
   float D = length(E), a = alpha;
   vec3 fog = vec3(0.394, 0.461, 0.567);
   float flash = pow(max(0.0, cos(t * 2.15)), 130.0) * smoothstep(0.52, 0.99, sin(t * 0.83));
-  if (k == 1.0) {  // Langit berawan
-    vec2 p = vec2(0.5 + atan(V.z, V.x) * 0.15915, 0.5 - asin(clamp(V.y, -1.0, 1.0)) * 0.318);
-    float h = max(0.008, V.y + 0.018);
-    vec2 q = V.xz * 0.064 / (h + 0.06) + vec2(t * 0.003, 0.0);
-    float m = noise2(q) * 0.55 + noise2(q * 2.7) * 0.32 + noise2(q * 6.0) * 0.13;
-    vec3 sky = texture2D(skyTex, p).rgb;
-    c = mix(fog, vec3(0.16, 0.204, 0.31) + sky * 0.19 + (m - 0.5) * 0.49, smoothstep(-0.015, 0.096, V.y));
-    c += 0.13 * smoothstep(0.55, 0.94, m);
-    if (V.y < 0.003) c = mix(c, vec3(0.086, 0.14, 0.158), smoothstep(0.0, 0.012, 0.003 - V.y));
-  } else if (k == 2.0) {  // Jalan dan pantulan air
-    vec2 p = W.xz + vec2(0, -dist);
-    vec3 gravel = texture2D(tex, p * 0.19).rgb;
-    float r = noise2(p * vec2(0.16, 0.029)), rut = abs(fract(p.x * 0.54 + 0.48) - 0.5);
-    float mask = smoothstep(0.46, 0.65, r * 0.69 + gravel.r * 0.49 + 0.195 * step(0.32, rut));
-    c = mix(gravel * vec3(0.5, 0.55, 0.6) + vec3(0.035, 0.026, 0.028), fog * (0.46 + 0.43 * pow(1.0 - abs(V.y), 5.0)), mask);
-    c *= 1.0 - 0.78 * (1.0 - smoothstep(0.55, 1.3, length(W.xz / vec2(1.59, 3.6))));
-    c = mix(c, vec3(0.062, 0.116, 0.061) * (0.67 + r), smoothstep(3.52, 4.75, abs(p.x) + 0.39 * r));
-  } else if (k == 3.0) {  // Riak air danau
-    vec2 uv = (W.xz - vec2(0, dist)) * 0.013;
-    float r = noise2(uv * vec2(0.8, 5.0) + t * 0.073) * 0.7 + noise2(uv * 3.0 - t * 0.11) * 0.3;
-    c = mix(vec3(0.075, 0.157, 0.213), fog, 0.42 + 0.39 * r - abs(V.y) * 0.56) + 0.106 * (r - 0.5);
+  if (k == 1.0) {
+    c = cloudLight(V);
+  } else if (k == 2.0) {  // U berisi jarak lateral dan longitudinal jalan
+    vec2 p = U;
+    float x = abs(p.x);
+    float sand = noise2(p * vec2(0.074, 0.009));
+    vec3 gravel = texture2D(tex, p * 0.168).rgb;
+    float wheel = 1.0 - smoothstep(0.16, 0.54, abs(x - 0.89 - 0.18 * (sand - 0.5)));
+    float track = noise2(p * vec2(0.147, 0.0024));
+    float mud = smoothstep(0.43, 0.65, 0.49 * sand + 0.33 * track + 0.14 * gravel.r + 0.22 * wheel);
+    float puddle = exp(-0.16 * (p.y - 1303.0) * (p.y - 1303.0) - 0.50 * (p.x + 1.1) * (p.x + 1.1));
+    float wetness = max(mud, puddle);
+    vec3 dry = gravel * vec3(0.55, 0.55, 0.6) * (0.49 + 0.56 * track) + vec3(0.024, 0.022, 0.026);
+    vec3 wet = vec3(0.201, 0.232, 0.273) + vec3(0.16, 0.17, 0.205) * pow(1.0 - abs(V.y), 5.0);
+    c = mix(dry, wet + 0.06 * (gravel - 0.45), 0.195 + wetness * 0.74);
+    float edge = smoothstep(3.01, 4.21, x + 0.85 * (sand - 0.5));
+    vec3 grass = vec3(0.076, 0.116, 0.064) * (0.51 + sand + 0.65 * (track - 0.5));
+    c = mix(c, grass, edge);
+    float rock = smoothstep(6.13, 7.6, x + 0.96 * (sand - 0.5));
+    c = mix(c, texture2D(tex, p * 0.55).rgb * vec3(0.33, 0.365, 0.38), rock);
+    c *= 1.0 - 0.74 * (1.0 - smoothstep(0.56, 1.32, length(W.xz / vec2(1.57, 3.38))));
+  } else if (k == 3.0) {  // Khusus ekspor tanpa WebGLRenderer
+    vec2 pos = vec2(P.x, -740.0 - P.y) * 3.45;
+    float tick = 0.72 * t;
+    vec3 r = texture2D(tex, pos / 103.0 + vec2(tick / 17.0, tick / 29.0)).rgb;
+    r += texture2D(tex, pos / 107.0 + vec2(tick / 19.0, -tick / 31.0)).rgb;
+    r += texture2D(tex, pos / vec2(8907.0, 9803.0) + vec2(tick / 101.0, tick / 97.0)).rgb;
+    r += texture2D(tex, pos / vec2(1091.0, 1027.0) - vec2(tick / 109.0, -tick / 113.0)).rgb;
+    vec3 normal = normalize((r.xzy * 0.5 - 1.0) * vec3(1.5, 1.0, 1.5));
+    float theta = sat(dot(-V, normal));
+    float fresnel = 0.3 + 0.7 * pow(1.0 - theta, 5.0);
+    vec3 ray = normalize(vec3(V.x, abs(V.y), V.z));
+    ray.y += normal.z * (0.003 + 0.67 / (D + 1.0));
+    vec3 clouds = cloudLight(ray);
+    c = mix(vec3(0.035, 0.055, 0.084) + theta * vec3(0.016, 0.065, 0.105), vec3(0.10) + 0.90 * clouds, fresnel);
+    c = mix(c, vec3(0.206, 0.287, 0.393), 0.36 + 0.39 * smoothstep(14.0, 165.0, D));
+  } else if (k == 9.0) {  // Buang sisi transparan daun dan gelapkan pangkalnya
+    vec4 leaf = texture2D(tex, U);
+    if (leaf.a < 0.29) discard;
+    c = leaf.rgb * vec3(0.31, 0.41, 0.43) * (1.08 - 0.65 * U.y) + vec3(0.003, 0.013, 0.027);
+  } else if (k == 14.0) {  // Bilah rumput
+    c = mix(vec3(0.028, 0.042, 0.039), vec3(0.149, 0.206, 0.104), U.y * U.x);
   } else if (k == 4.0) {  // Pusaran tornado
     float r = noise2(W.xy * 0.023 + t * 0.08) + 0.4 * noise2(W.yz * 0.13 - t * 0.2);
-    c = vec3(0.21, 0.255, 0.34) + r * 0.218 + 0.08 * n.y;
+    c = vec3(0.242, 0.245, 0.363) + r * 0.201 + 0.063 * n.y;
     a *= 0.5 + 0.37 * r;
   } else if (k == 5.0) {  // Kabut dan semburan air
     vec2 q = U - 0.5;
@@ -1058,7 +1328,7 @@ void main() {
     c = vec3(0.27, 0.368, 0.451);
     a *= 0.54 + 0.37 * pow(1.0 - abs(dot(n, V)), 3.0);
   } else {
-    if (k == 7.0 || k == 8.0 || k == 9.0) {
+    if (k == 7.0 || k == 8.0) {
       vec4 d = texture2D(tex, U);
       if (d.a < 0.32) discard;
       c *= d.rgb;
@@ -1082,7 +1352,11 @@ void main() {
     if (k == 11.0) c += vec3(0.105, 0.12, 0.15) * max(n.y, 0.0);
     if (k == 12.0) c = paint;
   }
-  if (k != 1.0) c = mix(c, fog, 1.0 - exp(-D * 0.0039));
+  if (k != 1.0 && k != 3.0) {
+    float haze = 1.0 - exp(-D * (k == 4.0 || k == 5.0 ? 0.0025 : 0.00365));
+    vec3 distant = (k == 2.0 || k == 9.0 || k == 14.0) ? vec3(0.126, 0.178, 0.201) : fog;
+    c = mix(c, distant, haze);
+  }
   gl_FragColor = vec4(c + flash * 0.125, a);
 }
 `;
@@ -1121,7 +1395,9 @@ void main() {
   c += rain * 0.15 * step(0.934, f) * (1.0 - abs(fract(s.y) - 0.5) * 2.0) * sat((f - 0.934) * 14.0);
   c *= 1.0 - 0.28 * dot(u - 0.5, u - 0.5);
   c += 0.024 * (hash(floor(q * 470.0) + fract(t) * 54.0) - 0.5);
-  gl_FragColor = vec4(c * vec3(0.982, 0.994, 1.045), 1.0);
+  float dusk = 1.0 - smoothstep(4.72, 4.75, t);
+  c *= mix(vec3(0.982, 0.994, 1.045), vec3(0.76, 0.80, 0.91), dusk);
+  gl_FragColor = vec4(c, 1.0);
 }
 `;
 
@@ -1176,7 +1452,7 @@ function setupPostProcessing(renderer, textures) {
 async function main() {
   const renderer = createRenderer();
   const { models, textures } = await loadAssets();
-  const { scene, camera, updateScene } = buildScene(models, textures);
+  const { scene, camera, updateScene, setRipples } = buildScene(models, textures);
   const { render, setResolution } = setupPostProcessing(renderer, textures);
 
   const playButton = getElement('go');
@@ -1227,6 +1503,16 @@ async function main() {
   }
 
   // --- Tombol pemutar, mouse dan keyboard ---
+  const rippleButton = getElement('ripples');
+  let ripples = true;
+  function toggleRipples() {
+    ripples = !ripples;
+    setRipples(ripples);
+    rippleButton.textContent = ripples ? 'Riak aktif' : 'Riak mati';
+    rippleButton.setAttribute('aria-pressed', String(ripples));
+    requestDraw();
+  }
+  rippleButton.addEventListener('click', toggleRipples);
   playButton.addEventListener('click', () => play(!playing));
 
   slider.addEventListener('input', () => {
@@ -1253,6 +1539,7 @@ async function main() {
       event.preventDefault();
       play(!playing);
     }
+    if (event.code === 'KeyT' && !event.repeat && !event.ctrlKey && !event.metaKey) toggleRipples();
     if (event.code === 'KeyH') document.body.classList.toggle('clean');
     if (event.code === 'ArrowLeft' || event.code === 'ArrowRight') {
       event.preventDefault();

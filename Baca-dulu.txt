@@ -1,10 +1,31 @@
-Buka Gerak-Ladang.html di Chrome atau Edge setelah ekstraksi. Pemutar memakai Three.js dan dua GLB lokal yang juga disematkan dalam HTML. Gambar referensi dari video Interstellar yang kamu unggah hanya untuk perbandingan pribadi.
-gerak/UAL1_Standard.glb dan UAL2_Standard.glb • Quaternius
-https://quaternius.com/packs/universalanimationlibrary.html
-https://quaternius.com/packs/universalanimationlibrary2.html
-Salinan GLB https://github.com/odincyliu/silan-arpg-lab/tree/main/assets/animations
-jalan, langit, rumput • Poly Haven CC0
-https://polyhaven.com/a/gravel_road
-https://polyhaven.com/a/farm_field
-https://polyhaven.com/a/grass_medium_02
-Model Sketchfab hanya berupa tautan dan pratinjau. Lihat HTML untuk nama pembuat dan lisensi. Belum ada scene gabungan atau pemindahan animasi ke rig karakter lain.
+TWISTER  /  WE GOT COWS!
+UAS Grafika Komputer  •  Revisi jalan, vegetasi, dan air
+
+UNTUK MEMBANDINGKAN
+Buka Perbandingan-Twister.html di Chrome atau Edge. Halaman ini bisa dibuka
+langsung setelah ZIP diekstrak. Tidak perlu koneksi internet atau Live Server.
+File ini menyertakan 84 detik pertama film yang kamu unggah untuk tinjauan
+pribadi. Gunakan hanya folder Twister jika ingin membagikan kode proyek.
+
+Tampilan kiri adalah film, kanan adalah hasil render proyek saat revisi ini
+dibuat. Keduanya dipasangkan pada 24 fps, atau 2.016 frame, agar tetap selaras.
+Pita hitam film dipangkas untuk tampilan. Ikon pengeras suara mengaktifkan
+audio asli sebagai panduan. Animasi Three.js tidak memuat audio film.
+Hasil di pemutar perbandingan adalah rekaman. Jika kamu mengubah main.js,
+buka index.html untuk memeriksa hasil perubahan secara langsung.
+
+1. Pilih salah satu dari 31 bagian atau masukkan waktu seperti 12.5 atau 01:12.
+2. Gunakan Spasi, panah kiri dan kanan untuk melangkah satu frame, atau
+   Shift dengan panah untuk melangkah satu detik. Mode Geser memperlihatkan
+   dua gambar di satu bidang dengan batas yang bisa diseret.
+3. Tekan N atau klik kolom catatan. Ketik masalah lalu tekan Enter.
+   Untuk rentang, klik Tandai awal, pilih detik akhir, lalu tulis catatan.
+4. Klik waktu pada catatan untuk memeriksa ulang. Pilih Salin semua atau
+   TXT untuk mengirim catatan ke chat. Simpan frame mengunduh kedua gambar
+   sekaligus dengan waktu yang sama. Catatan tersimpan lokal di browser.
+   Sebelum memindahkan HTML atau berganti perangkat, ekspor TXT terlebih dulu.
+
+UNTUK MENJALANKAN THREE.JS
+Ekstrak ke folder baru agar file lama tidak bercampur. Buka folder Twister
+di VS Code dan jalankan index.html dengan Live Server. Baca README.txt untuk
+kontrol. Lihat Presentasi.txt untuk penjelasan grafik dan letak kodenya.

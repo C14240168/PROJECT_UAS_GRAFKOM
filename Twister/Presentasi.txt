@@ -1,0 +1,59 @@
+TWISTER  /  CATATAN PRESENTASI GRAFIKA KOMPUTER
+Jalankan index.html dengan Live Server. Tekan Spasi untuk menjeda.
+Gunakan Ctrl+F di main.js untuk menemukan nama yang disebutkan di bawah.
+
+00:00–00:04.75   JALAN DAN VEGETASI
+“Jalan saya bentuk dari deretan penampang. Tiap penampang memiliki titik tengah
+dan ketinggian sendiri. Titik-titik yang berdekatan dihubungkan menjadi
+segitiga. Itu yang membuat jalan bisa menurun, berbelok, lalu melurus.”
+
+• centerX(s) mengatur belokan. roadHeight(s) mengatur naik dan turun jalan.
+  s menyatakan jarak perjalanan dalam meter. smoothStep membuat perubahan
+  arah lebih halus di awal dan akhir setiap tikungan.
+• meshData menyusun posisi vertex, koordinat UV, dan indeks segitiga menjadi
+  BufferGeometry. UV mengikuti jalan sehingga pola kerikil ikut berbelok.
+• moveLandscape menggeser lingkungan relatif terhadap mobil. Selisih posisi
+  lintasan di depan dan belakang mobil memberikan arah kemudi dan kemiringan.
+• plantPatch menempatkan rumpun rumput berupa segitiga dan tiga bidang silang
+  bertekstur bush.png per semak. Bagian transparan dibuang di fragment shader.
+  Bagian ujung tanaman bergerak di vertex shader. Nilai acak berawal dari benih
+  yang sama sehingga tanaman tetap di tempat saat waktu diputar mundur.
+
+00:09.71–00:14.25   JALAN BASAH DAN KACA
+“Tekstur kerikil menjadi warna dasar jalan. Shader membuat bagian yang basah
+memantulkan lebih banyak cahaya. Untuk kaca, saya memakai tekstur tetesan
+dan mengurangi distorsi pada area yang baru disapu wiper.”
+
+• Cari k == 2.0 pada fragmentShader untuk jalan. Lihat postShader untuk
+  distorsi oleh drops.png dan masker sapuan wiper.
+
+00:19.67–00:24.50   AIR DANAU
+“Permukaan danau adalah bidang datar. Water.js memakai kamera cermin untuk
+menggambar pantulan lingkungan. Tekstur waternormals.jpg mengubah arah
+normal yang digunakan untuk menghitung pantulan. Saat koordinat tekstur
+bergeser seiring waktu, pantulannya ikut berubah dan terlihat beriak.”
+
+• Cari new Water di main.js. PlaneGeometry adalah bidang datar di bawah jalan.
+  waternormals.jpg menyimpan arah normal permukaan dalam kanal RGB.
+  RepeatWrapping memungkinkan tekstur berulang tanpa perlu file yang besar.
+• Di lib/Water.js, onBeforeRender menggambar lingkungan dari kamera cermin ke
+  tekstur sementara. Shader mendistorsi sampel pantulan dan memakai Fresnel
+  untuk membuat pantulan lebih dominan ketika melihat hampir sejajar air.
+• updateWater mengisi time dari waktu video, sehingga riak dapat diputar
+  mundur. offsetXZ menjaga pola air mengikuti posisi danau saat jalan bergerak.
+• Demonstrasi di detik 23. Jeda dengan Spasi, lalu tekan T atau klik
+  Riak aktif. Permukaan menjadi tenang karena setRipples mengganti tekstur
+  normal dengan normal seragam dan mengatur distortionScale ke nol. Tekan T
+  lagi untuk mengembalikan tekstur dan kekuatan distorsi sebesar 1.25.
+  Kamera dan waktu tidak berubah, jadi efeknya mudah dibandingkan.
+• Bidang danau tetap datar. Riak merupakan efek pencahayaan dan pantulan.
+  Tidak ada simulasi fluida atau perubahan fisik ketinggian permukaan.
+• noise.png masih digunakan untuk awan, kabut, jalan dan efek lain.
+  drops.png khusus untuk kaca. Keduanya berbeda dari normal map danau.
+
+00:38.75–00:41.33   TIKUNGAN KEDUA
+Lihat arah jalan di tepi danau dan perubahan tinggi vegetasi saat mobil lewat.
+
+01:13.17–01:18.83   PIKAP DARI SAMPING
+Perhatikan roda, pergeseran tiang di depan kamera dan pantulan di belakang
+pikap. Gunakan H untuk menyembunyikan panel saat presentasi.
