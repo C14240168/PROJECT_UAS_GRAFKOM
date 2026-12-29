@@ -1,5 +1,6 @@
 // --- Import Three.js ---
 import * as THREE from 'three';
+import { MeshoptDecoder } from './lib/meshopt_decoder.module.js';
 import { Water } from './lib/Water.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -133,16 +134,17 @@ function setupControls(camera, canvas, requestDraw) {
 
 // --- TextureLoader dan GLTFLoader ---
 const textureFiles = ['sky.jpg', 'road.jpg', 'noise.png', 'drops.png', 'bush.png', 'waternormals.jpg'];
-const billModel = 'business_male_4__low_poly_style';
-const joModel = 'business_female_4__low_poly_style';
+const billModel = 'Male_Adult_08.high';
+const joModel = 'Female_Adult_17.high';
+const melissaModel = 'Business_Female_01.high';
 const modelNames = [
-  'old', billModel, 'mel', joModel, 'phone', 'wind',
+  'old', billModel, melissaModel, joModel, 'phone', 'wind',
   'dorothy', 'tornado', 'binoc', 'cow', 'wiper', 'pole'
 ];
 
 async function loadAssets() {
   const textureLoader = new THREE.TextureLoader();
-  const loader = new GLTFLoader();
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const textures = {};
   const models = {};
   let loaded = 0;
@@ -205,6 +207,7 @@ function buildScene(models, textures = {}) {
   const interior = createGroup();
   const truck = createGroup(exterior);
   const cabin = createGroup(interior);
+  const crew = createGroup(cabin);
   const white = [1, 1, 1];
   const red = [0.62, 0.066, 0.065];
   const rubber = [0.054, 0.055, 0.063];
@@ -219,11 +222,11 @@ function buildScene(models, textures = {}) {
     }
     const uniforms = {
       ...common,
-      tex: { value: map || textures.road },
+      tex: { value: kind === 6 ? textures.drops : map || textures.road },
       k: { value: kind },
       paint: { value: vector(...color) },
       alpha: { value: alpha },
-      bones: { value: new Float32Array(56 * 16) }
+      bones: { value: object.isSkinnedMesh ? new Float32Array(80 * 12) : null }
     };
     object.material = new THREE.ShaderMaterial({
       uniforms,
@@ -498,7 +501,9 @@ function buildScene(models, textures = {}) {
     const dx = centerX(s + 0.5) - centerX(s - 0.5);
     const dy = roadHeight(s + 0.5) - roadHeight(s - 0.5);
     exterior.rotation.set(Math.atan2(dy, Math.hypot(1, dx)), -Math.atan(dx), 0, 'YXZ');
-    interior.quaternion.copy(exterior.quaternion);
+    // Kepala, pegangan tangan dan sasaran kamera dihitung dalam koordinat kabin.
+    // Putaran jalan diterapkan sekali sesudah semuanya berada di tempatnya.
+    interior.quaternion.identity();
     poles.forEach((p, i) => {
       const at = 51 * (Math.floor(s / 51) + i - 5) + 17;
       p.visible = at > 139 && at < 1495;
@@ -546,7 +551,9 @@ function buildScene(models, textures = {}) {
   const cow = addSimpleModel('cow', scene, 2.72, 'x', white, true);
   const truckBody = addModel('old', truck, 6.1, 'z');
   truckBody.position.y = 1.096;
+  truckBody.updateWorldMatrix(true, true);
   const wheels = [];
+  const wheelParts = new Map();
   truckBody.parts.forEach((o, i) => {
     const name = o.material.name;
     if ([4, 5, 6, 7, 8, 9, 10, 70].includes(i)) {
@@ -554,14 +561,23 @@ function buildScene(models, textures = {}) {
       return;
     }
     if (o.name.startsWith('wheel')) {
-      const b = new THREE.Box3().setFromObject(o);
-      const pivot = createGroup(truck, ...b.getCenter(vector()));
-      pivot.attach(o);
-      wheels.push(pivot);
+      const pair = wheelParts.get(o.parent) || {};
+      pair[name === 'wheel.1' ? 'tire' : 'rim'] = o;
+      wheelParts.set(o.parent, pair);
       setMaterial(o, 0, name === 'wheel.1' ? rubber : steel);
       return;
     }
     if (name === 'glass') {
+      // UV bidang kaca eksterior memakai sumbu panjang tiap jendela.
+      const pos = o.geometry.getAttribute('position');
+      const uv = new Float32Array(pos.count * 2);
+      const point = vector();
+      for (let j = 0; j < pos.count; j++) {
+        point.fromBufferAttribute(pos, j).applyMatrix4(o.matrixWorld);
+        uv[2 * j] = (o.name.startsWith('door') ? point.z : point.x) / 2.2;
+        uv[2 * j + 1] = point.y / 0.82;
+      }
+      o.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
       setMaterial(o, 6, white, 0.56);
     } else if (name.startsWith('primary')) {
       setMaterial(o, 11, red);
@@ -573,10 +589,74 @@ function buildScene(models, textures = {}) {
       setMaterial(o, 0, name.includes('bump') || name === 'generic.001' ? steel : trim);
     }
   });
+
+  // Satu poros untuk ban dan pelek dari grup roda yang sama pada GLB.
+  // Hitung pusat setelah transformasi skala dan posisi bodi diterapkan.
+  for (const pair of wheelParts.values()) {
+    const box = new THREE.Box3().setFromObject(pair.tire, true);
+    const center = exterior.worldToLocal(box.getCenter(vector()));
+    const radius = box.getSize(vector()).y / 2;
+    const mount = createGroup(exterior, ...center);
+    const axle = createGroup(mount);
+    axle.attach(pair.tire);
+    axle.attach(pair.rim);
+    // Simpan titik terluar tapak dalam koordinat poros. Beberapa segitiga
+    // memiliki vertex di posisi yang sama, cukup simpan satu kali.
+    const pos = pair.tire.geometry.getAttribute('position');
+    const tread = new Map();
+    for (let j = 0; j < pos.count; j++) {
+      const p = vector().fromBufferAttribute(pos, j).applyMatrix4(pair.tire.matrix);
+      if (Math.hypot(p.y, p.z) > 0.95 * radius) {
+        const key = p.toArray().map(x => x.toFixed(6)).join(',');
+        if (!tread.has(key)) tread.set(key, p);
+      }
+    }
+    wheels.push({ mount, axle, center, radius, tread: Array.from(tread.values()) });
+  }
+
+  // Pada bagian beraspal, tepi jalan turun 9 mm per meter dari garis tengah.
+  // Ambil tinggi dari penampang BufferGeometry yang benar-benar dirender.
+  const grid = road.geometry.getAttribute('position');
+  const rowSize = 17;
+  function asphaltAt(x, z) {
+    const row = (terrain.position.z - z + 300) / 2;
+    const i = Math.floor(row);
+    const a = i * rowSize + 8, b = a + rowSize;
+    const center = terrain.position.x + lerp(grid.getX(a), grid.getX(b), row - i);
+    const height = terrain.position.y + lerp(grid.getY(a), grid.getY(b), row - i);
+    return height - 0.009 * Math.abs(x - center);
+  }
+
+  function placeWheels(s) {
+    const up = vector(0, 1, 0).applyQuaternion(exterior.quaternion);
+    const point = vector();
+    for (const { mount, axle, center, radius, tread } of wheels) {
+      mount.rotation.y = truck.rotation.y;
+      mount.position.set(center.x, 0, center.z).applyQuaternion(mount.quaternion);
+      mount.position.x += truck.position.x;
+      mount.position.z += truck.position.z;
+      axle.rotation.x = -s / radius;
+      const foot = mount.position.clone().applyQuaternion(exterior.quaternion);
+      mount.position.y = radius + (asphaltAt(foot.x, foot.z) - foot.y) / up.y;
+
+      // Koreksi tinggi poros berdasarkan bagian tapak yang paling dekat
+      // dengan jalan. Ini mencakup kedua sisi ban ketika jalan miring.
+      axle.updateWorldMatrix(true, false);
+      let clearance = Infinity;
+      for (const p of tread) {
+        point.copy(p).applyMatrix4(axle.matrixWorld);
+        if (point.y > foot.y + 0.075) continue;
+        clearance = min(clearance, point.y - asphaltAt(point.x, point.z));
+      }
+      // Toleransi 0,05 mm untuk pembulatan koordinat GPU.
+      if (Number.isFinite(clearance)) mount.position.y += (0.00005 - clearance) / up.y;
+    }
+  }
+
   for (const h of [-1, 1]) {
     const p = createParticle(truck, [1, 0.84, 0.53], 0.82);
-    p.position.set(h * 0.737, 0.94, -2.69);
-    p.scale.set(1.16, 0.73, 1);
+    p.position.set(h * 0.757, 0.932, -2.522);
+    p.scale.set(0.96, 0.55, 1);
     headlightGlows.push(p);
     for (let i = 0; i < 11; i++) {
       sprayParticles.push(createParticle(truck, [0.51, 0.49, 0.47], 0.46));
@@ -615,8 +695,9 @@ function buildScene(models, textures = {}) {
     createBox(truck, steel, h * 0.74, 1.89, -0.42, 0.047, 0.14, 0.072);
   }
   const markerLights = [];
+  markerLights.push(createBox(truck, trim, 0, 1.866, -0.53, 1.55, 0.046, 0.124));
   for (let i = 0; i < 5; i++) {
-    markerLights.push(createBox(truck, [1, 0.52, 0.16], (i - 2) * 0.36, 1.91, -0.98, 0.11, 0.069, 0.12, 12));
+    markerLights.push(createBox(truck, [1, 0.52, 0.16], (i - 2) * 0.36, 1.907, -0.55, 0.095, 0.048, 0.095, 12));
   }
 
   // --- Kabin, kursi dan kaca samping ---
@@ -634,23 +715,26 @@ function buildScene(models, textures = {}) {
     for (const z of [-0.93, 0.45, 1.18]) {
       createBox(cabin, dark, h * 1.017, 1.54, z, 0.084, 0.91, 0.117).rotation.x = z < 0 ? 0.32 : 0;
     }
-    createBox(cabin, white, h * 1.043, 1.53, 0, 0.012, 0.84, 2.4, 6, 0.32);
+    const sideGlass = createMesh(cabin, planeGeometry, white, h * 1.043, 1.53, 0, 6, 0.32);
+    sideGlass.scale.set(2.4, 0.84, 1);
+    sideGlass.rotation.y = -PI / 2;
   }
-  createBox(cabin, white, 0, 1.57, 1.164, 2.05, 0.74, 0.025, 6, 0.27);
+  const rearGlass = createMesh(cabin, planeGeometry, white, 0, 1.57, 1.164, 6, 0.31);
+  rearGlass.scale.set(2.05, 0.74, 1);
   for (const x of [-0.39, 0.39]) {
     createBox(cabin, dark, x, 1.55, 1.15, 0.025, 0.84, 0.04);
   }
 
   // Setir dan perlengkapan di dalam kabin.
-  const steeringWheel = createGroup(cabin, -0.552, 1.147, -0.534);
+  const steeringWheel = createGroup(crew, -0.552, 1.147, -0.534);
   steeringWheel.rotation.x = -0.35;
   createMesh(steeringWheel, new THREE.TorusGeometry(0.209, 0.021, 9, 36), rubber, 0, 0, 0);
   createBox(steeringWheel, rubber, 0, 0, 0, 0.4, 0.05, 0.048);
   createBox(steeringWheel, dark, 0, 0, 0, 0.144, 0.137, 0.076);
   const binoculars = addSimpleModel('binoc', cabin, 0.247, 'x', white, true);
   binoculars.position.set(-0.071, 1.124, -0.806);
-  const phone = addSimpleModel('phone', cabin, 0.294, 'y', white, true);
-  const slrCamera = createGroup(cabin);
+  const phone = addSimpleModel('phone', crew, 0.294, 'y', white, true);
+  const slrCamera = createGroup(crew);
   createBox(slrCamera, rubber, 0, 0, 0, 0.18, 0.116, 0.08);
   createBox(slrCamera, trim, 0, 0.063, 0, 0.077, 0.031, 0.075);
   createMesh(slrCamera, new THREE.CylinderGeometry(0.054, 0.05, 0.132, 24), dark, 0, 0, -0.083).rotation.x = PI / 2;
@@ -672,19 +756,57 @@ function buildScene(models, textures = {}) {
     wipers.push(hinge);
   }
 
-  // --- Karakter dan susunan tulang ---
-  // Ketiga model POLYTRICITY memakai susunan tulang yang sama.
-  // Posisikan pinggul pada kursi dan simpan pose awal untuk animasi.
-  function createPerson(key, height, x, y, z) {
-    const rig = addModel(key, cabin, height);
-    const skins = rig.parts;
-    for (const mesh of skins) {
-      setMaterial(mesh, key === 'mel' ? 13 : 8, white, 1, mesh.material.map);
+  // --- Microsoft Rocketbox, kerangka Biped dan ekspresi asli ---
+  // Simpan hanya gerak yang digunakan film. Nilai per vertex adalah selisih
+  // dari pose netral, misalnya kedua kelopak dapat berkedip bersama-sama.
+  function prepareExpressions(mesh) {
+    const geo = mesh.geometry;
+    const index = mesh.morphTargetDictionary || {};
+    const shapes = geo.morphAttributes.position || [];
+    const count = geo.attributes.position.count;
+    function combine(name, ...keys) {
+      const values = new Float32Array(count * 3);
+      const p = vector();
+      for (const key of keys) {
+        const attr = shapes[index[key]];
+        if (!attr) continue;
+        for (let i = 0; i < count; i++) {
+          p.fromBufferAttribute(attr, i);
+          values[3 * i] += p.x;
+          values[3 * i + 1] += p.y;
+          values[3 * i + 2] += p.z;
+        }
+      }
+      geo.setAttribute(name, new THREE.BufferAttribute(values, 3));
     }
+    combine('blinkShape', 'AK_09_EyeBlinkLeft', 'AK_10_EyeBlinkRight');
+    combine('browShape', 'AK_01_BrowDownLeft', 'AK_02_BrowDownRight');
+    combine('openShape', 'AA_VI_10_aa');
+    combine('roundShape', 'AA_VI_13_O');
+    // Shader di bawah menangani ekspresi, sehingga tekstur semua target
+    // wajah tidak perlu dibuat lagi oleh WebGLRenderer.
+    geo.morphAttributes = {};
+    mesh.morphTargetInfluences = undefined;
+    mesh.morphTargetDictionary = undefined;
+  }
 
+  function createPerson(key, height, x, y, z) {
+    const rig = addModel(key, crew, height);
+    const skins = rig.parts;
+    const role = key === melissaModel ? 13 : key === joModel ? 15 : 8;
+    for (const mesh of skins) {
+      prepareExpressions(mesh);
+      const surface = mesh.material;
+      const hair = surface.name.endsWith('_opacity');
+      const face = surface.name.endsWith('_head');
+      setMaterial(mesh, role, [hair ? 1 : 0, face ? 1 : 0, 1], 1, surface.map);
+      mesh.material.side = hair ? THREE.DoubleSide : THREE.FrontSide;
+      mesh.userData.rocketbox = { role, surface: surface.name };
+    }
+    // GLTFLoader mengganti spasi pada nama tulang dengan garis bawah.
     const bones = {};
     rig.traverse(object => {
-      if (object.isBone) bones[object.name.replace(/_0\d*$/, '')] = object;
+      if (object.isBone) bones[object.name.replace(/^Bip01_/, '')] = object;
     });
     function bone(name) {
       if (!bones[name]) throw new Error('Tulang ' + name + ' tidak ditemukan pada ' + key);
@@ -693,33 +815,32 @@ function buildScene(models, textures = {}) {
 
     rig.rotation.y = PI;
     rig.updateMatrixWorld(true);
-    rig.position.add(vector(x, y, z).sub(worldPosition(bone('Hips'))));
+    rig.position.add(vector(x, y, z).sub(worldPosition(bone('Pelvis'))));
     const head = bone('Head');
-    const arms = [];
-    const legs = [];
-    const fingers = [];
-    const knuckles = [];
-    for (const side of ['L', 'R']) {
-      arms.push([bone('upArm_' + side), bone('LowArm_' + side), bone('Wrist_' + side)]);
-      legs.push([bone('thigh_' + side), bone('lowLeg_' + side), bone('foot_' + side)]);
-      fingers.push(bone('Second_Base_' + side));
-      knuckles.push(['Index', 'Second', 'Ring', 'Pinky'].map(name => [
-        bone(name + '_Base_' + side),
-        bone((name === 'Pinky' ? 'Pink' : name) + '_MidEnd_' + side)
+    const neutralHead = head.getWorldQuaternion(quaternion()).invert();
+    const arms = [], legs = [], fingers = [], knuckles = [];
+    for (const side of ['L_', 'R_']) {
+      arms.push([bone(side + 'UpperArm'), bone(side + 'Forearm'), bone(side + 'Hand')]);
+      legs.push([bone(side + 'Thigh'), bone(side + 'Calf'), bone(side + 'Foot')]);
+      fingers.push(bone(side + 'Finger2'));
+      knuckles.push([1, 2, 3, 4].map(n => [
+        bone(side + 'Finger' + n),
+        bone(side + 'Finger' + n + '1'),
+        bone(side + 'Finger' + n + '2')
       ]));
     }
-
     return {
-      rig, arms, legs, head, skins, fingers, knuckles,
+      rig, arms, legs, head, skins, fingers, knuckles, eyes: [bone('LEye'), bone('REye')],
+      neutralHead,
       seatPosition: rig.position.clone(),
-      headRestInverse: head.getWorldQuaternion(quaternion()).invert(),
       rest: Object.values(bones).map(b => [b, b.quaternion.clone()])
     };
   }
 
-  const bill = createPerson(billModel, 1.81, -0.551, 0.88, 0.007);
-  const jo = createPerson(joModel, 1.713, 0.55, 0.864, -0.036);
-  const melissa = createPerson('mel', 1.65, 0, 0.914, 0.834);
+  // Posisi pinggul dalam meter, sesuai tinggi kursi dan jangkauan lengan.
+  const bill = createPerson(billModel, 1.81, -0.551, 0.842, -0.058);
+  const jo = createPerson(joModel, 1.713, 0.55, 0.857, -0.090);
+  const melissa = createPerson(melissaModel, 1.67, 0, 0.906, 0.775);
   const passengers = [bill, jo, melissa];
 
   // --- Gerak lengan ---
@@ -741,7 +862,7 @@ function buildScene(models, textures = {}) {
     const reach = max(0.075, min(upperLength + lowerLength - 0.001, direction.length()));
     direction.normalize();
     const projection = (upperLength * upperLength + reach * reach - lowerLength * lowerLength) / (2 * reach);
-    const elbowDirection = vector(side ? -0.43 : 0.43, -1, 0.11)
+    const elbowDirection = vector(side ? -0.43 : 0.43, -1, actor === melissa ? -0.31 : 0.11)
       .projectOnPlane(direction)
       .normalize()
       .multiplyScalar(Math.sqrt(max(0, upperLength * upperLength - projection * projection)))
@@ -765,78 +886,28 @@ function buildScene(models, textures = {}) {
     const twist = Math.atan2(forward.dot(across.clone().cross(tangent)), across.dot(tangent));
     wrist.rotateOnAxis(forward.applyQuaternion(wrist.getWorldQuaternion(quaternion()).invert()), twist);
     for (const pair of joints) {
-      for (const joint of pair) {
+      for (const [j, joint] of pair.entries()) {
         const localAxis = tangent.clone().applyQuaternion(joint.getWorldQuaternion(quaternion()).invert());
-        joint.rotateOnAxis(localAxis, side * 1.05);
+        joint.rotateOnAxis(localAxis, side * (j === 0 ? 0.41 : 0.86));
       }
     }
   }
 
-  // --- Mata, alis dan mulut ---
-  function createOval(parent, color, x, y, z, radiusX, radiusY, radiusZ) {
-    const object = createMesh(parent, new THREE.SphereGeometry(1, 12, 8), color, x, y, z);
-    object.scale.set(radiusX, radiusY, radiusZ);
-    return object;
-  }
-
-  // Jarak dari sendi kepala ke permukaan wajah berbeda pada setiap model.
-  // Sudut mata mengikuti kemiringan sisi kiri dan kanan wajah.
-  function createFace(style) {
-    const group = createGroup(cabin);
-    const eyes = [];
-    const brows = [];
-    const depth = style.depth;
-    const [eyeX, eyeY, eyeZ, eyeWidth, eyeHeight, angle] = style.eye;
-    const [browX, browY, browZ, browWidth, browHeight] = style.brow;
-    for (const sign of [-1, 1]) {
-      const eye = createGroup(group, sign * eyeX, eyeY, eyeZ);
-      eye.rotation.y = -sign * angle;
-      createOval(eye, [0.79, 0.75, 0.67], 0, 0, 0, eyeWidth, eyeHeight, 0.006 * depth);
-      createOval(eye, style.iris, 0, 0, -0.005 * depth, eyeHeight, eyeHeight, 0.004 * depth);
-      createOval(eye, white, 0.002, 0.003, -0.009 * depth, 0.0018, 0.0018, 0.001 * depth);
-      eyes.push(eye);
-      const brow = createOval(group, style.hair, sign * browX, browY, browZ, browWidth, browHeight, 0.005 * depth);
-      brow.rotation.y = -sign * angle;
-      brows.push(brow);
+  // Tempatkan telapak pada sisi properti, lalu lengkungkan keempat jari.
+  function curlFingers(actor, side, axis, curl) {
+    const wrist = actor.arms[side][2];
+    const fingers = actor.knuckles[side];
+    const forward = worldPosition(actor.fingers[side]).sub(worldPosition(wrist)).normalize();
+    const across = worldPosition(fingers[0][0]).sub(worldPosition(fingers[3][0])).projectOnPlane(forward).normalize();
+    axis.projectOnPlane(forward).normalize();
+    const twist = Math.atan2(forward.dot(across.clone().cross(axis)), across.dot(axis));
+    wrist.rotateOnAxis(forward.applyQuaternion(wrist.getWorldQuaternion(quaternion()).invert()), twist);
+    for (const chain of fingers) {
+      for (const joint of chain) {
+        const local = axis.clone().applyQuaternion(joint.getWorldQuaternion(quaternion()).invert());
+        joint.rotateOnAxis(local, curl);
+      }
     }
-    const [mouthY, mouthZ, width, height] = style.mouth;
-    const lips = createOval(group, style.lipColor, 0, mouthY, mouthZ, width, height, 0.008 * depth);
-    return { group, eyes, brows, lips, height, style };
-  }
-
-  bill.face = createFace({
-    eye: [0.032, 0.102, -0.096, 0.017, 0.007, 0.29],
-    brow: [0.034, 0.124, -0.0935, 0.019, 0.0035],
-    mouth: [0.036, -0.0992, 0.022, 0.0026],
-    iris: [0.053, 0.087, 0.105], hair: [0.24, 0.15, 0.085],
-    lipColor: [0.40, 0.18, 0.13], phase: 0.8, browTilt: -0.09, depth: 0.57, opening: 0.006
-  });
-  jo.face = createFace({
-    eye: [0.030, 0.093, -0.0865, 0.016, 0.0075, 0.31],
-    brow: [0.031, 0.113, -0.0856, 0.017, 0.0029],
-    mouth: [0.035, -0.0915, 0.019, 0.0033],
-    iris: [0.11, 0.083, 0.049], hair: [0.28, 0.16, 0.092],
-    lipColor: [0.52, 0.17, 0.17], phase: 1.95, browTilt: 0.065, depth: 0.55, opening: 0.0065
-  });
-  melissa.face = createFace({
-    eye: [0.037, 0.104, -0.106, 0.018, 0.008, 0],
-    brow: [0.039, 0.131, -0.108, 0.024, 0.004],
-    mouth: [0.036, -0.104, 0.024, 0.005],
-    iris: [0.091, 0.055, 0.033], hair: [0.049, 0.025, 0.017],
-    lipColor: [0.18, 0.054, 0.053], phase: 0, browTilt: 0, depth: 1, opening: 0.011
-  });
-
-  function animateFace(actor, t, speaking) {
-    const { group, eyes, brows, lips, height, style } = actor.face;
-    group.position.copy(worldPosition(actor.head));
-    group.quaternion.copy(actor.head.getWorldQuaternion(quaternion())).multiply(actor.headRestInverse);
-    const blink = Math.pow(max(0, cos(2.86 * t + style.phase)), 120);
-    eyes.forEach((eye, index) => {
-      eye.scale.y = 1 - 0.93 * blink;
-      const tilt = style.browTilt + 0.126 * sin(t * 2 + style.phase);
-      brows[index].rotation.z = (index ? 1 : -1) * tilt;
-    });
-    lips.scale.y = height + style.opening * (0.5 + 0.5 * sin(23 * t + style.phase)) * speaking;
   }
 
   // --- Animasi penumpang ---
@@ -881,24 +952,13 @@ function buildScene(models, textures = {}) {
       h.quaternion.premultiply(r.clone().invert().multiply(q).multiply(r));
     }
 
-    // Gerak mulut mengikuti giliran bicara pada timeline.
-    function speak(start, end) {
-      return smoothStep(start, start + 0.18, t) - smoothStep(end - 0.18, end, t);
-    }
-    const melissaSpeaking = max(
-      smoothStep(28, 30, t) - smoothStep(32, 33, t),
-      smoothStep(41, 42, t) - smoothStep(45, 46, t),
-      smoothStep(53, 54, t) - smoothStep(56, 57, t),
-      smoothStep(65, 65.5, t) - smoothStep(66, 66.9, t)
-    );
-
     // Bill memegang setir yang berputar.
     const steeringAngle = 0.124 * sin(t * 2.62) + 0.075 * sin(t * 4.36) + jolt * 0.93;
     steeringWheel.rotation.z = steeringAngle;
     for (const i of [0, 1]) {
       const side = i ? -1 : 1;
-      const wrist = steeringWheel.localToWorld(vector(side * 0.191, 0.099, 0.109));
-      const grip = steeringWheel.localToWorld(vector(side * 0.213, 0.111, 0.002));
+      const wrist = steeringWheel.localToWorld(vector(side * 0.202, 0.105, 0.094));
+      const grip = steeringWheel.localToWorld(vector(side * 0.222, 0.115, -0.016));
       moveHand(bill, i, wrist, grip);
       gripWheel(i);
     }
@@ -908,50 +968,49 @@ function buildScene(models, textures = {}) {
     jo.rig.position.z -= 0.084 * jolt;
     jo.rig.rotation.z = -0.19 * jolt;
     const liftCamera = smoothStep(23.95, 24.96, t) - smoothStep(26.74, 27.85, t);
-    slrCamera.position.set(0.542, 1.168 + liftCamera * 0.356 + 0.014 * sin(5 * t), -0.283 + liftCamera * 0.075);
+    slrCamera.position.set(0.542 - 0.10 * jolt, 1.168 + liftCamera * 0.356 + 0.014 * sin(5 * t), -0.283 + liftCamera * 0.075);
     slrCamera.rotation.y = 0.17 + 0.06 * sin(t * 2);
-    const rightGrip = slrCamera.localToWorld(vector(0.081, -0.003, -0.01));
-    const leftGrip = slrCamera.localToWorld(vector(-0.081, -0.008, -0.022));
+    const rightGrip = slrCamera.localToWorld(vector(0.109, -0.004, -0.032));
+    const leftGrip = slrCamera.localToWorld(vector(-0.109, -0.008, -0.032));
     const reachWheel = vector(-0.324, 1.21, -0.441);
-    moveHand(jo, 0, rightGrip.clone().add(vector(0.043, -0.061, 0.055)), rightGrip);
-    moveHand(jo, 1, leftGrip.clone().add(vector(-0.037, -0.061, 0.055)).lerp(reachWheel, jolt),
+    moveHand(jo, 0, rightGrip.clone().add(vector(0.017, -0.060, 0.064)), rightGrip);
+    moveHand(jo, 1, leftGrip.clone().add(vector(-0.017, -0.060, 0.064)).lerp(reachWheel, jolt),
       leftGrip.lerp(vector(-0.358, 1.233, -0.541), jolt));
-
-    // Ikuti posisi kepala sesudah tubuh Jo selesai bergerak.
-    animateFace(bill, t, max(speak(7.65, 9.34), speak(19, 19.84), speak(62.92, 65), speak(66.6, 68.8)));
-    animateFace(jo, t, max(speak(5.58, 7.24), speak(16.15, 18.51), speak(51.22, 52.93), speak(61.25, 62.8)));
-    animateFace(melissa, t, melissaSpeaking);
 
     // Melissa mendekatkan telepon ke telinga.
     const phoneCall = smoothStep(26.81, 28.25, t) - smoothStep(69.65, 71, t);
     const fear = smoothStep(43.1, 44.04, t) - smoothStep(45.37, 46.5, t);
-    phone.position.copy(melissa.head.localToWorld(vector())).add(vector(-0.101, 0.038, -0.049));
+    // Posisi gagang, telapak dan jari mengikuti gerak kepala sampai telepon diturunkan.
+    const turn = quaternion().slerp(melissa.head.getWorldQuaternion(quaternion()).multiply(melissa.neutralHead), phoneCall);
+    const offset = (x, y, z) => vector(x, y, z).applyQuaternion(turn);
+    phone.position.copy(worldPosition(melissa.head)).add(offset(-0.098, 0.043, -0.047));
     phone.position.lerp(vector(-0.159, 1.037, 0.59), 1 - phoneCall);
     phone.rotation.set(-0.21, -1.33, 0.11);
-    moveHand(melissa, 1, phone.position.clone().add(vector(-0.017, -0.08, -0.04)));
-    moveHand(melissa, 0, vector(0.238, 0.94, 0.55).lerp(worldPosition(melissa.head).add(vector(0.012, 0.141, -0.166)), fear));
+    phone.quaternion.premultiply(turn);
+    const palm = phone.position.clone().add(offset(-0.046, -0.047, -0.052));
+    const wrist = phone.position.clone().add(offset(-0.049, -0.136, -0.021));
+    moveHand(melissa, 1, wrist, palm);
+    curlFingers(melissa, 0, offset(-0.52, 0, 0.85), -0.34);
+    moveHand(melissa, 0, vector(0.238, 0.94, 0.55).lerp(worldPosition(melissa.head).add(vector(0.062, 0.080, -0.185)), fear));
     for (const h of wipers) {
-      h.rotation.z = -0.21 + 1.59 * (0.5 - 0.5 * cos(t * 6.2));
+      h.rotation.z = -0.21 + 1.59 * (0.5 - 0.5 * cos(t * 6.2 - (t >= shotTimes[3] && t < shotTimes[4] ? 2.35 : 0)));
     }
   }
 
   // --- Kaca depan, kap dan atap ---
-  const windshield = createBox(cabin, white, 0, 1.55, -1.106, 2.16, 0.97, 0.009, 6, 0.24);
+  const windshield = createMesh(cabin, planeGeometry, white, 0, 1.55, -1.106, 6, 0.24);
+  windshield.scale.set(2.16, 0.97, 1);
   windshield.rotation.x = 0.34;
   const roof = createBox(cabin, red, 0, 2.04, -0.55, 2.23, 0.107, 1.13, 11);
   const hood = createBox(cabin, red, 0, 1.023, -1.84, 2.08, 0.148, 1.59, 11);
 
-  // Siluet penumpang hanya dipakai saat kamera berada di luar kendaraan.
-  const silhouettes = createGroup(truck, 0, 0, -0.346);
+  // Dari luar, tempatkan pemeran yang sama di kabin pikap asli yang lebih
+  // pendek. Posisi lokal tangan terhadap kemudi dan kamera ikut dipertahankan.
+  const outerCabin = createGroup(truck, 0, 0.051, -0.525);
+  outerCabin.scale.set(0.882, 0.943, 0.832);
   for (const h of [-1, 1]) {
-    createBox(silhouettes, seat, h * 0.506, 1.22, 0.25, 0.45, 0.58, 0.15);
-    createBox(silhouettes, dark, h * 0.506, 1.542, 0.25, 0.285, 0.213, 0.126);
-    createOval(silhouettes, h < 0 ? [0.31, 0.292, 0.27] : [0.118, 0.115, 0.13], 0.506 * h, 1.187, 0.067, 0.222, 0.264, 0.175);
-    createOval(silhouettes, [0.62, 0.415, 0.32], 0.506 * h, 1.523, -0.013, 0.116, 0.153, 0.135);
-    createOval(silhouettes, h < 0 ? [0.72, 0.546, 0.418] : [0.472, 0.33, 0.216], 0.506 * h, 1.594, 0.033, 0.132, 0.127, 0.127);
-    createOval(silhouettes, trim, 0.506 * h, 1.542, 0.097, 0.116, 0.102, 0.071);
-    const arm = createOval(silhouettes, [0.45, 0.295, 0.214], 0.67 * h, 1.294, -0.17, 0.056, 0.058, 0.204);
-    arm.rotation.x = 0.18;
+    createBox(outerCabin, seat, h * 0.55, 1.12, 0.29, 0.48, 0.69, 0.13);
+    createBox(outerCabin, dark, h * 0.55, 1.48, 0.29, 0.30, 0.21, 0.11);
   }
 
   const effects = { wet: 0, wipe: 0, rain: 0 };
@@ -972,15 +1031,15 @@ function buildScene(models, textures = {}) {
     // Getaran kendaraan, perputaran roda dan sensor.
     const bump = 0.009 * sin(t * 23) + 0.007 * sin(39 * t) + 0.004 * cos(48 * t);
     const skid = smoothStep(79.6, 81.3, t) - 0.63 * smoothStep(81.5, 83.9, t);
-    truck.rotation.set(0.004 * cos(19 * t), -0.39 * skid, bump - 0.058 * skid);
+    truck.rotation.set(0.004 * cos(19 * t), -0.39 * skid, 0.52 * bump - 0.029 * skid);
     truck.position.set(-0.41 * sin(0.31 * t) + 0.95 * skid, bump, 0);
-    wheels.forEach(o => o.rotation.x = -distance / 0.416);
     for (const g of [cabinEquipment, rearEquipment]) {
       g.sensor.rotation.y = t * 11;
     }
     anemometer.rotation.y = t * 12;
 
     moveLandscape(distance);
+    placeWheels(distance);
     updateWater(t, distance);
 
     // Posisikan kedua tornado dan sesuaikan waktu klip animasi bawaan GLB.
@@ -1015,8 +1074,15 @@ function buildScene(models, textures = {}) {
         x = -83 + 1.6 * (t - 73) - i * 21;
         z = -95 + i * 127 + (t - 73) * 17;
       }
-      vortex.position.set(x, 49.3 * cos(shot === 0 ? 0.44 : 0.10) - roadHeight(distance), z);
-      vortex.rotation.z = (i ? -0.095 : 0.104) + 0.04 * sin(t * 0.67 + i) + (shot === 0 ? 0.33 : 0);
+      let tilt = (i ? -0.095 : 0.104) + 0.04 * sin(t * 0.67 + i) + (shot === 0 ? 0.33 : 0);
+      if (shot === 3 && i === 0) {
+        // Titik sentuh corong di danau sebelah kiri tetap dalam bidang pandang.
+        tilt = -0.25 + 0.024 * sin(1.9 * t);
+        z = lerp(-101, -65, progress);
+        x = z * (0.57 + 0.07 * progress) - 49.5 * sin(tilt);
+      }
+      vortex.position.set(x, 49.5 * cos(tilt) - roadHeight(distance) - 0.3, z);
+      vortex.rotation.z = tilt;
       mixer.setTime(t * 0.49);
       for (let l = 0; l < 15; l++) {
         const f = (l * 0.17 + t * 0.62) % 1;
@@ -1034,9 +1100,8 @@ function buildScene(models, textures = {}) {
     cow.visible = shot === 13 || shot === 17;
     cow.position.set((secondPass ? -1 : 1) * lerp(-10, 10, cowProgress), 3.08 + 1.22 * sin(PI * cowProgress) - cowProgress * 1.47, -14 + cowProgress * 5);
     cow.rotation.set(0.54 * cos(t * 3.2), 0.38 * sin(4 * t) + (secondPass ? PI : 0), -0.66 + 1.58 * cowProgress);
-    if (interior.visible) {
-      animatePassengers(t);
-    }
+    if (crew.parent !== cabin) cabin.add(crew);
+    animatePassengers(t);
     windshield.visible = true;
     for (const m of [hood, roof, ...roofLights]) {
       m.visible = !driverView || m === hood;
@@ -1055,7 +1120,7 @@ function buildScene(models, textures = {}) {
       camera.rotateZ(tilt);
     };
     const focusOn = (actor, p, f, side = 0) => {
-      const h = worldPosition(actor.head).add(vector(side, actor === melissa ? 0.043 : 0.068, 0));
+      const h = worldPosition(actor.head).add(vector(side, actor === melissa ? 0.052 : actor === bill ? 0.081 : 0.068, 0));
       setCamera(f, p, h, bump * 0.48);
     };
     const driverPosition = vector(-0.41, 1.52 + bump, -0.359);
@@ -1074,7 +1139,7 @@ function buildScene(models, textures = {}) {
       case 10:
       case 23:
         if (shot === 10 && t >= 37.5) {
-          focusOn(bill, vector(-0.026, 1.55, -0.779).add(shake), 23, 0.015);
+          focusOn(bill, vector(-0.026, 1.55, -0.779).add(shake), 24.5, 0.015);
           break;
         }
         setCamera(26, vector(0.065, 1.527, -0.862).add(shake), vector(0.32, 1.521, 0.126), bump);
@@ -1083,7 +1148,7 @@ function buildScene(models, textures = {}) {
       case 5:
       case 20:
       case 22:
-        focusOn(bill, vector(-0.026, 1.55, -0.779).add(shake), 23, 0.015);
+        focusOn(bill, vector(-0.026, 1.55, -0.779).add(shake), 24.5, 0.015);
         break;
       case 3:
         setCamera(32, driverPosition, vector(-3.41 + 0.19 * sin(t), 1.53, -17), bump);
@@ -1136,7 +1201,7 @@ function buildScene(models, textures = {}) {
           vector(0, 2.16, -1.42 * progress), 0.008);
         break;
       case 28:
-        setCamera(21, vector(-1.18, 0.511, -12 + progress * 7.5), vector(0, 0.87, -0.6), -0.058);
+        setCamera(21, vector(0.42, 0.66, -13.4 + progress * 5.6), vector(truck.position.x + 0.28, 1.01, -0.75), -0.018);
         break;
       case 29:
         setCamera(29, vector(-2.23, 0.244, -3.8 + progress * 6), vector(-0.56, 0.282, -2.6 + progress * 5.4), 0.09);
@@ -1147,12 +1212,13 @@ function buildScene(models, textures = {}) {
 
     // Sisakan sensor saat kamera berada di atas pikap.
     const showBody = shot !== 6;
-    silhouettes.visible = showBody;
+    outerCabin.visible = showBody;
+    if (isExterior) outerCabin.add(crew);
     headlightGlows.forEach(p => p.visible = showBody && shot !== 0 && shot !== 11 && shot !== 26);
     truckBody.visible = showBody;
     markerLights.forEach(light => light.visible = showBody);
     rearEquipment.station.visible = showBody;
-    wheels.forEach(wheel => wheel.visible = showBody);
+    wheels.forEach(({ mount }) => mount.visible = showBody);
 
     // Langit mengikuti posisi kamera. Bidang partikel selalu menghadap kamera.
     sky.position.copy(camera.position);
@@ -1167,11 +1233,12 @@ function buildScene(models, textures = {}) {
       m.quaternion.copy(camera.quaternion);
     }
 
+    interior.quaternion.copy(exterior.quaternion);
     // Perbarui matriks dunia sebelum mengirim transformasi tulang ke shader.
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld(true);
     scene.updateMatrixWorld(true);
-    if (interior.visible) {
+    if (interior.visible || showBody) {
       for (const actor of passengers) {
         for (const o of actor.skins) {
           const dst = o.material.uniforms.bones.value;
@@ -1180,8 +1247,12 @@ function buildScene(models, textures = {}) {
           for (let i = 0; i < sk.bones.length; i++) {
             tmp.multiplyMatrices(o.bindMatrixInverse, sk.bones[i].matrixWorld)
               .multiply(sk.boneInverses[i])
-              .multiply(o.bindMatrix)
-              .toArray(dst, 16 * i);
+              .multiply(o.bindMatrix);
+            const e = tmp.elements;
+            for (let row = 0; row < 3; row++) {
+              const offset = 12 * i + 4 * row;
+              for (let col = 0; col < 4; col++) dst[offset + col] = e[4 * col + row];
+            }
           }
         }
       }
@@ -1189,8 +1260,9 @@ function buildScene(models, textures = {}) {
 
     // Sesuaikan tetesan air, hujan dan sapuan wiper dengan letak kamera.
     effects.wipe = +driverView;
-    effects.wet = driverView ? 0.93 : [7, 8, 12, 14, 18, 27].includes(shot) ? 0.61 : isExterior ? 0.058 : 0.083;
-    effects.rain = shot === 0 ? 0.2 : isExterior ? 0.54 : driverView ? 0.56 : 0.14;
+    // Pada close-up dari dalam kabin, air hanya ada pada jendela di belakang aktor.
+    effects.wet = driverView ? 0.88 : [7, 8, 14, 18, 27].includes(shot) ? 0.60 : isExterior ? 0.058 : 0;
+    effects.rain = shot === 0 ? 0.2 : isExterior ? 0.54 : driverView ? 0.56 : 0;
     return effects;
   }
 
@@ -1204,7 +1276,38 @@ uniform float k, t;
 #ifndef USE_SKINNING
 attribute vec4 skinIndex, skinWeight;
 #endif
-uniform mat4 bones[56];
+attribute vec3 blinkShape, browShape, openShape, roundShape;
+// Transformasi tulang berbentuk matriks afin. Baris keempat selalu sama,
+// jadi 80 tulang hanya perlu 240 vec4 di shader.
+uniform vec4 bones[240];
+mat4 boneMatrix(float id) {
+  int a = 3 * int(id);
+  return transpose(mat4(bones[a], bones[a + 1], bones[a + 2], vec4(0.0, 0.0, 0.0, 1.0)));
+}
+float lineOfSpeech(float start, float endTime) {
+  return smoothstep(start, start + 0.18, t) * (1.0 - smoothstep(endTime - 0.18, endTime, t));
+}
+vec3 expression() {
+  bool bill = k == 8.0, jo = k == 15.0;
+  float phase = bill ? 0.8 : (jo ? 1.95 : 0.0);
+  float amount;
+  if (bill) {
+    amount = lineOfSpeech(7.65, 9.34) + lineOfSpeech(19.0, 19.84)
+           + lineOfSpeech(62.92, 65.0) + lineOfSpeech(66.6, 68.8);
+  } else if (jo) {
+    amount = lineOfSpeech(5.58, 7.24) + lineOfSpeech(16.15, 18.51)
+           + lineOfSpeech(51.22, 52.93) + lineOfSpeech(61.25, 62.8);
+  } else {
+    amount = lineOfSpeech(28.0, 33.0) + lineOfSpeech(41.0, 46.0)
+           + lineOfSpeech(53.0, 57.0) + lineOfSpeech(65.0, 66.9);
+  }
+  float blink = pow(max(0.0, cos(t * 2.07 + phase)), 178.0);
+  float concern = 0.23 + 0.10 * sin(t * 4.0 + phase) + 0.2 * smoothstep(41.5, 46.0, t);
+  float speak = amount * (0.40 + 0.25 * sin(23.0 * t + phase) + 0.12 * sin(13.0 * t));
+  float rounded = 0.32 + 0.30 * sin(8.3 * t + phase);
+  return blinkShape * blink + browShape * concern
+       + speak * mix(openShape, roundShape, rounded);
+}
 #endif
 varying vec3 W, N, P;
 varying vec2 U;
@@ -1213,7 +1316,9 @@ void main() {
   vec4 v = vec4(position, 1.0);
   vec3 n = normal;
 #ifdef PERSON
-  mat4 B = bones[int(skinIndex.x)] * skinWeight.x + bones[int(skinIndex.y)] * skinWeight.y + bones[int(skinIndex.z)] * skinWeight.z + bones[int(skinIndex.w)] * skinWeight.w;
+  v.xyz += expression();
+  mat4 B = boneMatrix(skinIndex.x) * skinWeight.x + boneMatrix(skinIndex.y) * skinWeight.y
+         + boneMatrix(skinIndex.z) * skinWeight.z + boneMatrix(skinIndex.w) * skinWeight.w;
   v = B * v;
   n = mat3(B) * n;
 #endif
@@ -1224,6 +1329,11 @@ void main() {
   }
   P = position;
   W = (modelMatrix * v).xyz;
+  if (k == 4.0 && t >= 233.0 / 24.0 && t < 342.0 / 24.0) {
+    // Gelombang kecil di sepanjang sumbu corong, tetap bertumpu di danau.
+    W.x += smoothstep(0.0, 6.0, W.y) * (0.93 * sin(0.29 * W.y + 1.82 * t)
+         + 0.38 * sin(0.64 * W.y - 3.1 * t));
+  }
   N = normalize(mat3(modelMatrix) * n);
   U = uv;
   gl_Position = projectionMatrix * viewMatrix * vec4(W, 1.0);
@@ -1291,7 +1401,14 @@ void main() {
     c = mix(c, grass, edge);
     float rock = smoothstep(6.13, 7.6, x + 0.96 * (sand - 0.5));
     c = mix(c, texture2D(tex, p * 0.55).rgb * vec3(0.33, 0.365, 0.38), rock);
-    c *= 1.0 - 0.74 * (1.0 - smoothstep(0.56, 1.32, length(W.xz / vec2(1.57, 3.38))));
+    // Bayangan dan jejak kontak mengikuti arah selip serta letak empat roda.
+    float skid = smoothstep(79.6, 81.3, t) - 0.63 * smoothstep(81.5, 83.9, t);
+    float yaw = -0.39 * skid;
+    vec2 local = vec2(p.x + 0.41 * sin(0.31 * t) - 0.95 * skid, dist - p.y);
+    local = mat2(cos(yaw), sin(yaw), -sin(yaw), cos(yaw)) * local;
+    c *= 0.32 + 0.68 * smoothstep(0.56, 1.29, length(local / vec2(1.46, 3.18)));
+    vec2 contact = abs(local - vec2(-0.008, 0.022)) - vec2(0.853, 1.713);
+    c *= 0.28 + 0.72 * smoothstep(0.25, 1.0, length(contact / vec2(0.24, 0.38)));
   } else if (k == 3.0) {  // Khusus ekspor tanpa WebGLRenderer
     vec2 pos = vec2(P.x, -740.0 - P.y) * 3.45;
     float tick = 0.72 * t;
@@ -1317,6 +1434,12 @@ void main() {
     float r = noise2(W.xy * 0.023 + t * 0.08) + 0.4 * noise2(W.yz * 0.13 - t * 0.2);
     c = vec3(0.242, 0.245, 0.363) + r * 0.201 + 0.063 * n.y;
     a *= 0.5 + 0.37 * r;
+    if (t >= 233.0 / 24.0 && t < 342.0 / 24.0) {
+      float filaments = noise2(vec2(W.x * 0.047 + 0.11 * t, W.y * 0.27 - 0.31 * t + W.x * 0.037));
+      c *= vec3(0.46, 0.54, 0.64);
+      c += (filaments - 0.5) * 0.145;
+      a *= (0.68 + 1.27 * smoothstep(0.04, 0.78, abs(dot(n, V)))) * (0.84 + 0.35 * filaments);
+    }
   } else if (k == 5.0) {  // Kabut dan semburan air
     vec2 q = U - 0.5;
     float v = length(q);
@@ -1324,21 +1447,39 @@ void main() {
     float d = noise2(U * 0.25 + W.xy * 0.023 + vec2(0.12, 0.05) * t);
     a *= 1.0 - smoothstep(0.05, 0.5, v + 0.12 * (d - 0.5));
     c *= 0.8 + d * 0.42;
-  } else if (k == 6.0) {  // Kaca
-    c = vec3(0.27, 0.368, 0.451);
-    a *= 0.54 + 0.37 * pow(1.0 - abs(dot(n, V)), 3.0);
+  } else if (k == 6.0) {  // Tetes hujan menempel pada UV setiap kaca.
+    vec2 q = U * vec2(2.6, 1.0);
+    float side = abs(n.x);
+    q.x += side * q.y * 0.20;
+    vec3 drops = texture2D(tex, q * 1.47 + vec2(0.0, t * 0.012)).rgb;
+    vec3 small = texture2D(tex, q * 3.43 + vec2(0.01, t * 0.037)).rgb;
+    // Aliran lebih panjang. Tiap jalur punya kecepatan dan awal berbeda.
+    float lane = floor(q.x * 28.0);
+    float seed = fract(sin(lane * 83.47) * 2719.53);
+    float height = fract(q.y * 1.9 + t * (0.19 + 0.49 * seed) + seed * 33.0);
+    float x = fract(q.x * 28.0) - 0.2 - seed * 0.6 - 0.043 * sin(q.y * 32.0 + 9.0 * seed);
+    float trail = (1.0 - smoothstep(0.005, 0.076, abs(x))) * (1.0 - smoothstep(0.03, 0.59, height));
+    float tip = 1.0 - smoothstep(0.045, 0.117, length(vec2(x, (height - 0.015) * 7.0)));
+    float water = drops.b * 0.86 + small.b * 0.42 + (0.26 * trail + tip) * smoothstep(0.18, 0.75, seed);
+    float grazing = pow(1.0 - min(1.0, abs(dot(n, V))), 3.0);
+    c = vec3(0.246, 0.324, 0.415) + 0.055 * noise2(q * vec2(2.0, 0.35));
+    float light = clamp(0.57 + (drops.g - 0.5) * 1.8 + (drops.r - 0.5) * 0.52 + 0.24 * trail, 0.0, 1.0);
+    // Wiper dan pembiasan untuk kaca depan ditangani di postShader.
+    float strength = alpha < 0.25 ? 0.24 : 1.0;
+    c = mix(c, mix(vec3(0.04, 0.08, 0.13), vec3(0.84, 0.91, 0.99), light), strength * min(water * 4.0, 1.0));
+    a = min(0.90, a * (0.68 + 0.41 * grazing) + water * (alpha < 0.25 ? 0.09 : 0.68));
   } else {
-    if (k == 7.0 || k == 8.0) {
+    if (k == 7.0) {
       vec4 d = texture2D(tex, U);
       if (d.a < 0.32) discard;
       c *= d.rgb;
     }
-    if (k == 13.0) {  // Tekstur Melissa
-      c = texture2D(tex, U).rgb;
-      if (c.r > c.b * 1.16 && c.r < 0.49) c *= 1.48;
-    }
-    if (k == 8.0) {  // Warna pakaian
-      c = mix(c, vec3(dot(c, vec3(0.3, 0.51, 0.19))), 0.14);
+    if (k == 8.0 || k == 13.0 || k == 15.0) {
+      // Peta warna wajah Rocketbox sudah berisi mata dan bibir. Tekstur
+      // rambut dan bulu mata memakai uji alfa agar tidak menutup kulit.
+      vec4 d = texture2D(tex, U);
+      if (paint.x > 0.5 && d.a < 0.38) discard;
+      c = d.rgb;
     }
     if (k == 10.0) {  // Pola radial
       float q = length(P.yz);
@@ -1347,8 +1488,16 @@ void main() {
     // Arah cahaya, pantulan material dan sorotan cat pikap.
     vec3 light = normalize(vec3(0.64, 0.53, -0.75));
     float lit = max(dot(n, light), 0.0), sp = pow(max(0.0, dot(reflect(-light, n), -V)), 21.0);
-    c *= vec3(0.56, 0.605, 0.69) + 0.41 * lit + 0.105 * n.y;
-    c += vec3(0.67, 0.82, 1.0) * (sp * (k == 11.0 ? 0.38 : 0.068) + pow(1.0 - abs(dot(V, n)), 4.0) * 0.065);
+    if (k == 8.0 || k == 13.0 || k == 15.0) {
+      // Cahaya baur dari kaca depan, pantulan dingin dari samping.
+      vec3 side = normalize(vec3(-0.82, 0.45, -0.31));
+      vec3 soft = vec3(0.49, 0.53, 0.60) + vec3(0.40, 0.39, 0.37) * lit
+                + vec3(0.13, 0.15, 0.19) * max(0.0, dot(n, side));
+      c = c * soft + vec3(0.68, 0.76, 0.90) * (0.038 * sp + 0.032 * pow(1.0 - abs(dot(V, n)), 3.0));
+    } else {
+      c *= vec3(0.56, 0.605, 0.69) + 0.41 * lit + 0.105 * n.y;
+      c += vec3(0.67, 0.82, 1.0) * (sp * (k == 11.0 ? 0.38 : 0.068) + pow(1.0 - abs(dot(V, n)), 4.0) * 0.065);
+    }
     if (k == 11.0) c += vec3(0.105, 0.12, 0.15) * max(n.y, 0.0);
     if (k == 12.0) c = paint;
   }
@@ -1382,13 +1531,26 @@ float sweep(vec2 p, float angle) {
 void main() {
   vec2 q = u * vec2(2.35, 1.0);
   // Gerakan sapuan di kaca mengikuti rotasi bilah wiper.
-  float angle = 0.11 + 1.56 * (0.5 - 0.5 * cos(t * 6.2));
+  float angle = 0.11 + 1.56 * (0.5 - 0.5 * cos(t * 6.2 - (t >= 233.0 / 24.0 && t < 342.0 / 24.0 ? 2.35 : 0.0)));
   float clear = max(sweep(q - vec2(0.17, -0.09), angle), sweep(q - vec2(1.24, -0.09), angle)) * wipe;
   vec3 drip = texture2D(drops, q * 1.07 + vec2(t * 0.005, t * 0.061)).rgb;
   vec3 tiny = texture2D(drops, q * 2.41 + vec2(0.0, t * 0.018)).rgb;
-  float w = wet * (1.0 - 0.965 * clear);
+  float w = wet * (1.0 - 0.97 * clear);
   vec2 shift = ((drip.rg - 0.5) * 0.042 + (tiny.rg - 0.5) * 0.008) * w;
-  vec3 c = texture2D(frameTex, clamp(u + shift, 0.0, 1.0)).rgb;
+  vec2 sampleUV = clamp(u + shift, 0.0, 1.0);
+  vec3 c = texture2D(frameTex, sampleUV).rgb;
+  // Shot 08, frame 588 s.d. 663. Tetes di kaca tetap tajam di depan
+  // penumpang yang sedikit di luar fokus. Radius relatif terhadap tinggi layar.
+  if (t >= 588.0 / 24.0 && t < 664.0 / 24.0) {
+    vec2 stepUV = vec2(1.0 / 2.35, 1.0) * 0.0055;
+    vec3 soft = c * 4.0;
+    for (int j = 0; j < 8; j++) {
+      float a = float(j) * 0.78539816;
+      soft += 2.0 * texture2D(frameTex, sampleUV + stepUV * vec2(cos(a), sin(a))).rgb;
+      soft += texture2D(frameTex, sampleUV + 1.97 * stepUV * vec2(cos(a + 0.39), sin(a + 0.39))).rgb;
+    }
+    c = mix(soft / 28.0, vec3(0.256, 0.262, 0.316), 0.14);
+  }
   c += w * (drip.b * 0.31 + tiny.b * 0.145 + (drip.g - 0.5) * 0.075);
   vec2 s = vec2(q.x * 340.0 + q.y * 62.0, q.y * 13.0 + t * 22.0);
   float f = hash(floor(s));
@@ -1494,11 +1656,16 @@ async function main() {
 
   function updatePanel(frameTime) {
     slider.value = time;
-    clock.textContent = formatTime(time) + ' / ' + formatTime(duration);
+    const fraction = String(Math.floor(1000 * (time % 1) + 0.5)).padStart(3, '0');
+    const pausedAt = formatTime(Math.round(time * 1000) / 1000) + '.' + fraction.slice(-3);
+    clock.textContent = (playing ? formatTime(time) : pausedAt) + ' / ' + formatTime(duration);
     const shot = shotTimes.findLastIndex(start => start <= frameTime) + 1;
     shotNumber.textContent = String(shot).padStart(2, '0') + ' / ' + (shotTimes.length - 1);
     if (document.activeElement !== cuts) {
-      cuts.selectedIndex = Array.from(cuts.options).findLastIndex(option => Number(option.value) <= time);
+      const list = Array.from(cuts.options);
+      const mark = list.findIndex(option => option.dataset?.review && Math.abs(Number(option.value) - time) < 0.00001);
+      cuts.selectedIndex = !playing && mark >= 0 ? mark :
+        list.findLastIndex(option => !option.dataset?.review && Number(option.value) <= time);
     }
   }
 
@@ -1521,8 +1688,9 @@ async function main() {
   });
 
   cuts.addEventListener('change', () => {
+    const check = cuts.selectedOptions?.[0]?.dataset?.review;
     seek(Number(cuts.value));
-    play(true);
+    play(!check);
     cuts.blur();
   });
 

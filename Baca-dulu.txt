@@ -1,8 +1,8 @@
 TWISTER  /  WE GOT COWS!
-UAS Grafika Komputer  •  Revisi jalan, vegetasi, dan air
+UAS Grafika Komputer  •  Revisi 03  •  Karakter Rocketbox
 
 UNTUK MEMBANDINGKAN
-Buka Perbandingan-Twister.html di Chrome atau Edge. Halaman ini bisa dibuka
+Buka Perbandingan-Twister-V3.html di Chrome atau Edge. Halaman ini bisa dibuka
 langsung setelah ZIP diekstrak. Tidak perlu koneksi internet atau Live Server.
 File ini menyertakan 84 detik pertama film yang kamu unggah untuk tinjauan
 pribadi. Gunakan hanya folder Twister jika ingin membagikan kode proyek.
@@ -13,6 +13,31 @@ Pita hitam film dipangkas untuk tampilan. Ikon pengeras suara mengaktifkan
 audio asli sebagai panduan. Animasi Three.js tidak memuat audio film.
 Hasil di pemutar perbandingan adalah rekaman. Jika kamu mengubah main.js,
 buka index.html untuk memeriksa hasil perubahan secara langsung.
+
+LIHAT KARAKTER BARU
+
+Klik foto pemeran di bawah pemutar untuk menjeda di wajahnya.
+
+00:08.250    Bill, laki-laki berkemeja biru di kursi pengemudi.
+00:17.000    Jo, perempuan berambut pirang dengan kamera di kursi depan.
+00:41.500    Melissa, perempuan berambut gelap yang menelepon dari belakang.
+
+Ketiganya menggunakan model Rocketbox yang berbeda. Lihat Twister/Kredit.txt
+untuk sumber dan Twister/Presentasi.txt untuk penjelasan animasi wajah
+serta tangan. Gerak mulut mengikuti giliran bicara secara garis besar.
+
+ENAM PENANDA REVISI SEBELUMNYA
+
+Klik salah satu tombol di bawah deretan foto untuk menjeda pada waktu berikut.
+
+00:08.000    Tetesan dan aliran air di kaca samping serta belakang.
+00:13.833    Tornado dan semburan air di sisi kiri jalan.
+00:24.625    Penumpang sedikit kabur, tetesan di kaca tetap tajam.
+00:29.042    Ekspresi Melissa saat menelepon dan wajah Bill di sebelahnya.
+01:03.833    Mata dan alis Bill saat menoleh.
+01:21.750    Ban dan pelek pada satu poros saat mobil tergelincir.
+
+CARA MEMBERI CATATAN
 
 1. Pilih salah satu dari 31 bagian atau masukkan waktu seperti 12.5 atau 01:12.
 2. Gunakan Spasi, panah kiri dan kanan untuk melangkah satu frame, atau
@@ -28,4 +53,5 @@ buka index.html untuk memeriksa hasil perubahan secara langsung.
 UNTUK MENJALANKAN THREE.JS
 Ekstrak ke folder baru agar file lama tidak bercampur. Buka folder Twister
 di VS Code dan jalankan index.html dengan Live Server. Baca README.txt untuk
-kontrol. Lihat Presentasi.txt untuk penjelasan grafik dan letak kodenya.
+kontrol. Di menu adegan, pilih “Karakter Rocketbox” atau “Cek revisi dan jeda”
+untuk memeriksa frame yang sama di proyek Three.js.

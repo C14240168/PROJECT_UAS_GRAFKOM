@@ -25,7 +25,7 @@ for id,k,skin,*_ in items:
  if id in va:continue
  p=programs[int(skin>=0)]
  ix=base/('i'+str(id));vbo=ctx.buffer((base/('g'+str(id))).read_bytes())
- va[id]=ctx.vertex_array(p,[(vbo,'3f 3f 2f 4f 4f','position','normal','uv','skinIndex','skinWeight')],ctx.buffer(ix.read_bytes()) if ix.exists() else None,skip_errors=True)
+ va[id]=ctx.vertex_array(p,[(vbo,'3f 3f 2f 4f 4f 3f 3f 3f 3f','position','normal','uv','skinIndex','skinWeight','blinkShape','browShape','openShape','roundShape')],ctx.buffer(ix.read_bytes()) if ix.exists() else None,skip_errors=True)
 poses=np.fromfile(base/'state','f4').reshape(len(times),-1)
 ctx.blend_func=gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA
 video=len(sys.argv)>1
@@ -40,8 +40,8 @@ def draw(a):
   q=40+17*i
   if not a[q]:continue
   p=programs[int(skin>=0)];p['modelMatrix'].write(a[q+1:q+17]);p['k'].value=k;p['paint'].value=tuple(c);p['alpha'].value=alpha
-  textures[6+texid if texid>=0 else 5 if k==3 else 4 if k==9 else 3].use(0);p['tex'].value=0
-  if skin>=0:p['bones'].write(a[offset+skin*896:offset+(skin+1)*896])
+  textures[6+texid if texid>=0 else 5 if k==3 else 4 if k==9 else 2 if k==6 else 3].use(0);p['tex'].value=0
+  if skin>=0:p['bones'].write(a[offset+skin*960:offset+(skin+1)*960])
   fb.depth_mask=alpha>=1;va[id].render()
  dest.use();ctx.disable(gl.DEPTH_TEST|gl.BLEND);color.use(0)
  for key,i in [('t',0),('wet',2),('wipe',3),('rain',4)]:post[key].value=a[i]

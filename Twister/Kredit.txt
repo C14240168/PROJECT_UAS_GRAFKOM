@@ -1,7 +1,7 @@
 TWISTER   /   WE GOT COWS!   •   00:00–01:24
 Studi animasi untuk tugas grafika komputer berdasarkan potongan Twister (1996) yang diunggah pengguna. Folder Twister tidak menyertakan cuplikan atau soundtrack film. HTML pembanding di luar folder ini memakai cuplikan unggahan untuk tinjauan pribadi.
 
-Model berasal dari aset yang diunggah pengguna. Kredit mengacu pada metadata GLB dan katalog Sketchfab. Lisensi katalog CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Aset diatur ulang skala dan orientasinya. Perubahan visual tambahan tercantum per aset.
+Kredit untuk model lingkungan, kendaraan dan properti dari unggahan awal mengacu pada metadata GLB dan katalog Sketchfab. Lisensi aset Sketchfab yang dicantumkan adalah CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Skala dan orientasi disesuaikan. Tiga pemeran memakai lisensi Rocketbox yang dicantumkan terpisah.
 
 old.glb  •  1994 Dodge RAM 2500
 Model by hans1240 – https://sketchfab.com/hans1240
@@ -23,20 +23,28 @@ Model by Timothy Maes – https://sketchfab.com/Kawaii.panzer
 https://sketchfab.com/3d-models/telephone-pole-a5ed4c7a97b640de882058e071488164
 Tanpa alas. Tiang berulang di sepanjang jalan.
 
-mel.glb  •  Business Female_1_ Low Poly Style
-Model by POLYTRICITY – https://sketchfab.com/PolytricityLtd
-https://sketchfab.com/3d-models/business-female-1--low-poly-style-5c01b6072fc64da38e939b8793ba427d
-Melissa. Pose telepon, wajah dan gerakan lengan tambahan.
+KARAKTER MICROSOFT ROCKETBOX  •  MIT
+Copyright (c) 2020 Microsoft
+https://github.com/microsoft/Microsoft-Rocketbox
+Lisensi asli dan kredit terdapat di assets/LICENSE-ROCKETBOX.md dan assets/CREDITS.md.
 
-business_female_4__low_poly_style.glb  •  Business Female_4_ Low Poly Style
-Model by POLYTRICITY (https://sketchfab.com/PolytricityLtd)
-https://sketchfab.com/3d-models/business-female-4--low-poly-style-f1e10000765e489ba5eab588ab7c6b32
-Jo. Pose memegang kamera dan menjangkau setir. Wajah dan gerakan ditambahkan melalui Three.js.
+Versi GLB dari ch-bas/rocketbox-threejs v0.3.0, paket high.
+https://github.com/ch-bas/rocketbox-threejs
+https://github.com/ch-bas/rocketbox-threejs/releases/tag/v0.3.0
+https://github.com/ch-bas/rocketbox-threejs/releases/download/v0.3.0/rocketbox-threejs-high.zip
+Lisensi perangkat konversi di assets/LICENSE, Copyright (c) 2026 bassem chagra.
 
-business_male_4__low_poly_style.glb  •  Business Male_4_ Low Poly Style
-Model by POLYTRICITY (https://sketchfab.com/PolytricityLtd)
-https://sketchfab.com/3d-models/business-male-4--low-poly-style-5e53bf1cdd264ad08f420e05ee7aa7bf
-Bill. Pose mengemudi, gerakan kepala dan genggaman setir. Wajah dan gerakan ditambahkan melalui Three.js.
+Male_Adult_08.high.glb       • Bill, pengemudi pikap.
+Female_Adult_17.high.glb     • Jo, penumpang depan dengan kamera.
+Business_Female_01.high.glb  • Melissa, penumpang belakang dengan telepon.
+Ketiga file GLB disalin utuh dari rilis tersebut. Skala, pose duduk, arah kepala, ekspresi, gerak tangan dan penempatan di pikap diatur di main.js.
+
+Decoder meshoptimizer v0.22 • MIT • Copyright (c) 2016-2024 Arseny Kapoulkine
+lib/meshopt_decoder.module.js dan lib/meshopt-LICENSE.txt
+https://github.com/mrdoob/three.js/blob/r180/examples/jsm/libs/meshopt_decoder.module.js
+https://github.com/zeux/meshoptimizer
+
+PROPERTI DAN MODEL LAIN DARI SKETCHFAB
 
 binoc.glb  •  Zeiss6x30 Binoculars - GameAsset
 Model by David Falke – https://sketchfab.com/davidfalke
@@ -69,8 +77,8 @@ https://sketchfab.com/3d-models/windshield-wipers-6517e91ce0cb4d658438a0c4332a9e
 Lengan wiper diputar lewat titik tumpu di kabin.
 
 Poly Haven (CC0)
-https://polyhaven.com/a/gravel_road — warna dasar jalan
-https://polyhaven.com/a/overcast_soil_puresky — HDR dikonversi menjadi sky.jpg
+https://polyhaven.com/a/gravel_road (warna dasar jalan)
+https://polyhaven.com/a/overcast_soil_puresky (HDR dikonversi menjadi sky.jpg)
 Three.js • MIT • lib/LICENSE.txt
 
 Kabin khusus, kamera SLR sederhana, efek partikel, rotasi, gerak tulang, pengaturan kamera, dan shader dibuat untuk studi ini. Model ram.glb (alternatif modern) dan rack.glb tidak dipakai. Pemutar memakai hasil render bush.png dari proyek awal. Tekstur ini dipasang pada bidang yang saling menyilang. Rumput dan tanggul dibentuk melalui kode.

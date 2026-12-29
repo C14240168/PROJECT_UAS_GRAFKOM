@@ -19,21 +19,31 @@ main.js      Semua kode adegan, kamera, material, shader, kontrol, dan animasi.
 assets/      12 model GLB dan 6 tekstur, termasuk waternormals.jpg.
 lib/         Three.js r180 dan GLTFLoader lokal dari proyek awal. OrbitControls
              berasal dari contoh kuliah dan memiliki lisensi MIT tersendiri
-             di lib/OrbitControls-LICENSE.txt.
-render/      Program ekspor video opsional.
+             di lib/OrbitControls-LICENSE.txt. MeshoptDecoder membuka data
+             geometri terkompresi pada ketiga model Rocketbox.
+render/      Pemeriksaan geometri dan ekspor video opsional.
 package.json Pengaturan modul JavaScript untuk Node.js.
 Kredit.txt   Sumber dan kredit aset.
 Presentasi.txt Penjelasan singkat dengan waktu contoh dan nama fungsi.
 
-MODEL KARAKTER
+KARAKTER ROCKETBOX  /  VERSI 03
 
-Bill         business_male_4__low_poly_style.glb
-Jo           business_female_4__low_poly_style.glb
-Melissa      mel.glb
+Lihat tiga pilihan di menu Karakter Rocketbox untuk menjeda pada contoh berikut.
 
-Ketiga GLB memakai model asli POLYTRICITY. Mata, alis dan mulut ditambahkan
-oleh main.js saat proyek berjalan. Kode menempatkan wajah mengikuti tulang
-kepala dan menyesuaikan posisi tangan dengan setir, kamera dan telepon.
+00:08.250  Bill       Laki-laki  Male_Adult_08.high.glb
+00:17.000  Jo         Perempuan  Female_Adult_17.high.glb
+00:41.500  Melissa    Perempuan  Business_Female_01.high.glb
+
+Ketiga model dewasa berasal dari rilis v0.3.0 ch-bas/rocketbox-threejs.
+Paket high memiliki tekstur 2048 piksel dan bentuk ekspresi wajah bawaan.
+Mata, alis, rambut, warna kulit dan pakaian berasal dari setiap model.
+Kerangka Biped menggerakkan tubuh. Mata terhubung ke tulang kepala. Gerak
+kelopak, alis, dan mulut memakai perubahan bentuk wajah dari GLB.
+
+Posisi duduk disesuaikan melalui panggul. Kode menghitung arah lengan
+dan posisi siku dari sasaran pergelangan tangan. Bill memegang setir,
+Jo mengarahkan kamera, dan Melissa mengangkat telepon. Ketiganya berada
+dalam satu grup yang berpindah bersama properti saat kamera berganti.
 
 BAGIAN PENTING DI MAIN.JS
 
@@ -50,13 +60,18 @@ moveLandscape        Mengatur lintasan kendaraan dan objek di sekitar jalan.
 new Water            Membuat permukaan danau dengan modul Water.js lokal.
 updateWater          Menggerakkan riak dan menstabilkan koordinat tekstur.
 createPerson         Memetakan tulang dan menempatkan karakter di kursi.
-createFace           Membentuk mata, alis, dan mulut setiap karakter.
-animateFace          Mengatur kedipan mata, gerak alis, dan gerak mulut.
+prepareExpressions   Membaca bentuk kedip, alis, serta mulut A dan O dari GLB.
+expression           Menghitung perubahan posisi vertex wajah sebelum skinning.
+moveHand             Mengarahkan tulang lengan ke sasaran tangan.
+crew                 Grup ketiga orang, setir, telepon dan kamera.
+lineOfSpeech         Mengatur giliran bicara untuk gerak bibir.
+placeWheels          Menjaga ban dan pelek seporos dan mengikuti jalan.
 gripWheel            Mengatur arah pergelangan dan tekukan jari Bill.
 animatePassengers    Mengatur pose, gerakan tangan, dan wiper.
 updateScene          Mengatur pergerakan kendaraan, tornado, sapi, dan 31 shot.
 fragmentShader       Menghitung warna, arah cahaya, pantulan, air dan transparansi.
-setupPostProcessing  Menambahkan efek hujan dan tetesan air pada hasil render.
+postShader           Sapuan wiper, pembiasan air dan blur khusus shot 08.
+setupPostProcessing  Menambahkan efek layar sesudah scene dirender.
 animate              Memperbarui waktu dan menggambar setiap frame.
 
 Jalankan index.html dan edit main.js untuk revisi ini. film.js dan shader.js
@@ -74,7 +89,21 @@ Q dan E            Miringkan kamera.
 R                  Kembalikan kamera film.
 T atau Riak aktif  Bandingkan riak dan air tenang saat video dijeda di detik 23.
 H                  Sembunyikan atau tampilkan panel.
-Menu adegan        Lompat ke salah satu dari 14 penanda.
+Menu adegan        Putar dari salah satu dari 14 penanda. Dua kelompok di
+                   bawahnya menjeda pada tiga wajah dan enam titik revisi.
+
+ENAM TITIK REVISI SEBELUMNYA
+
+00:08.000            Kaca samping dan belakang di dekat Bill.
+00:13.833            Corong tornado menyentuh air di kiri jalan.
+00:24.625            Blur pada penumpang di balik kaca depan.
+00:29.042            Mata Melissa dan Bill di adegan telepon.
+01:03.833            Kedua mata Bill mengikuti kepala.
+01:21.750            Ban dan pelek pikap saat berbelok.
+
+Jeda dan tekan panah kiri atau kanan untuk melihat frame di sekitarnya.
+Pemutar perbandingan memakai 24 fps. Halaman Three.js menghitung animasi
+secara langsung, sehingga laju gambar bergantung pada perangkat.
 
 PETA ADEGAN
 
@@ -87,13 +116,27 @@ PETA ADEGAN
 
 CATATAN
 
-Kamera luar menampilkan siluet penumpang di pikap RAM 1994. Kamera dalam
-memakai kabin terpisah dengan tiga model berkerangka. Ketika kamera manual
-diputar jauh, bagian terbuka dari kabin bisa terlihat. Gerakan tangan dan wajah
-merupakan pendekatan. Animasi tidak menyertakan audio atau sinkronisasi bibir.
+Kamera luar dan dalam memakai tiga pemeran yang sama. Interior untuk
+pengambilan dekat terpisah dari bodi pikap. Saat memakai kamera manual
+jauh dari posisi semula, bagian kabin yang terbuka mungkin terlihat.
+Gerakan tangan mengikuti sasaran yang diatur di kode. Mulut bergerak
+mengikuti giliran bicara, tanpa sinkronisasi setiap suku kata.
+Audio film hanya tersedia di HTML pembanding untuk tinjauan pribadi.
 
 GLTFLoader dapat menampilkan peringatan KHR_materials_pbrSpecularGlossiness
 saat memuat tornado.glb. Proyek memakai material shader sendiri untuk pusaran.
+
+PEMERIKSAAN POSISI OPSIONAL
+
+Dari folder Twister, gunakan Node.js 18.19+ atau 20.6+ dan jalankan
+node render/cek-posisi.mjs
+
+Skrip menguji posisi ban terhadap jalan dan ikatan pelek ke ban sebanyak
+8.064 kali, yaitu empat roda pada 2.016 frame. Pada setiap frame skrip
+juga memeriksa kedua mata tiga pemeran relatif terhadap kepala. Selanjutnya
+530 sampel posisi mata diperiksa terhadap bingkai kamera pada tujuh bagian.
+Pengecekan ini tidak mendeteksi semua tumbukan. Gunakan pemutar untuk
+menilai genggaman, kedipan dan penghalang di depan wajah seperti wiper.
 
 EKSPOR VIDEO OPSIONAL
 

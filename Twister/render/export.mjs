@@ -25,7 +25,8 @@ const { modelNames, buildScene, vertexShader, fragmentShader, postShader, durati
 const dir = 'render/data/';
 fs.mkdirSync(dir, { recursive: true });
 const write = (filename, data) => fs.writeFileSync(dir + filename, data);
-const loader = new GLTFLoader();
+const { MeshoptDecoder } = await import('../lib/meshopt_decoder.module.js');
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const models = {};
 for (const name of modelNames) {
   const raw = fs.readFileSync('assets/' + name + '.glb');
@@ -41,7 +42,7 @@ const geometries = [];
 const skinnedMeshes = [];
 const objects = [];
 const textures = [];
-const attributes = [['position', 3], ['normal', 3], ['uv', 2], ['skinIndex', 4], ['skinWeight', 4]];
+const attributes = [['position', 3], ['normal', 3], ['uv', 2], ['skinIndex', 4], ['skinWeight', 4], ['blinkShape', 3], ['browShape', 3], ['openShape', 3], ['roundShape', 3]];
 
 items.sort((a, b) => a.renderOrder - b.renderOrder);
 for (const mesh of items) {
@@ -50,9 +51,9 @@ for (const mesh of items) {
   if (id < 0) {
     id = geometries.push(geometry) - 1;
     const vertexCount = geometry.attributes.position.count;
-    const vertices = new Float32Array(vertexCount * 16);
+    const vertices = new Float32Array(vertexCount * 28);
     for (let i = 0; i < vertexCount; i++) {
-      let offset = i * 16;
+      let offset = i * 28;
       for (const [name, size] of attributes) {
         const attr = geometry.attributes[name];
         if (attr) {

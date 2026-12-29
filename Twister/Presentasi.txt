@@ -19,6 +19,15 @@ segitiga. Itu yang membuat jalan bisa menurun, berbelok, lalu melurus.”
   Bagian ujung tanaman bergerak di vertex shader. Nilai acak berawal dari benih
   yang sama sehingga tanaman tetap di tempat saat waktu diputar mundur.
 
+00:08.000   HUJAN DI KACA SAMPING DAN BELAKANG
+“Pada setiap kaca, saya pakai koordinat UV untuk menempatkan tekstur
+drops.png. Beberapa tetes bergerak lambat, sebagian membentuk aliran tipis.
+Saat kamera menghadap Bill, tetesnya tetap ada di jendela di belakangnya.”
+
+• Cari k == 6.0 pada fragmentShader. Kanal merah dan hijau memberi arah
+  pantulan kecil, sedangkan kanal biru menentukan kekuatan tetesan.
+  Perbedaan kecepatan tiap jalur memberi kesan air sedang mengalir.
+
 00:09.71–00:14.25   JALAN BASAH DAN KACA
 “Tekstur kerikil menjadi warna dasar jalan. Shader membuat bagian yang basah
 memantulkan lebih banyak cahaya. Untuk kaca, saya memakai tekstur tetesan
@@ -26,6 +35,15 @@ dan mengurangi distorsi pada area yang baru disapu wiper.”
 
 • Cari k == 2.0 pada fragmentShader untuk jalan. Lihat postShader untuk
   distorsi oleh drops.png dan masker sapuan wiper.
+
+00:13.833   TORNADO DI KIRI
+“Kalau kamera mobil sudah mendekati tornado, corongnya bisa keluar dari
+bingkai. Saya mengatur jarak dan kemiringan tornado selama pengambilan
+gambar ini agar ujungnya tetap terlihat menyentuh danau.”
+
+• Lihat percabangan shot === 3 di updateScene. Nomor di kode dimulai dari 0.
+  Model tornado.glb bergerak dengan AnimationMixer. Partikel di ujungnya
+  menunjukkan semburan air. Pusat semburan ikut bergeser saat corong miring.
 
 00:19.67–00:24.50   AIR DANAU
 “Permukaan danau adalah bidang datar. Water.js memakai kamera cermin untuk
@@ -51,9 +69,60 @@ bergeser seiring waktu, pantulannya ikut berubah dan terlihat beriak.”
 • noise.png masih digunakan untuk awan, kabut, jalan dan efek lain.
   drops.png khusus untuk kaca. Keduanya berbeda dari normal map danau.
 
+00:24.625   FOKUS KAMERA
+“Saya merata-ratakan warna dari titik tengah dan 16 sampel di sekitarnya.
+Setelah itu saya tambahkan detail tetes air, jadi yang terlihat lebih tajam
+adalah air di depan penumpang.”
+
+• Lihat postShader pada frame 588 sampai 663. Blur ini khusus shot 08 dan
+  menggunakan jarak sampel relatif terhadap resolusi layar.
+
+00:24.625 DAN 00:41.500   GENGGAMAN KAMERA DAN TELEPON
+“Saya menentukan sasaran tangan lebih dulu. Dari panjang lengan atas dan
+lengan bawah, saya bisa menghitung posisi siku untuk menjangkau sasaran.”
+
+• Ini disebut inverse kinematics. moveHand menggunakan panjang kedua
+  ruas dan jarak dari bahu ke sasaran untuk menentukan sudut lengan.
+  gripWheel memutar pergelangan dan menekuk jari sesuai lengkung setir.
+• Ketika kamera beralih ke luar pikap, grup crew beserta properti di
+  dalamnya dipindahkan ke outerCabin. Ketiganya terlihat dari balik kaca.
+
+00:29.042 DAN 01:03.833   MATA, KEDIPAN DAN GERAK BIBIR
+“Setiap karakter punya bentuk wajah dan mata dari aset aslinya. Saat
+kepala berputar, mata ikut karena posisinya terikat ke tulang kepala.
+Untuk membuat kedipan, saya mengubah bentuk kelopak secara bertahap.”
+
+• Di menu Karakter Rocketbox, pilih Bill (8,25 detik), Jo (17 detik)
+  atau Melissa (41,5 detik). Maju satu frame dengan tombol panah kanan.
+• loadAssets memasang MeshoptDecoder pada GLTFLoader. Modul ini membuka
+  geometri terkompresi di dalam GLB. Seluruh aset dibaca dari folder lokal.
+• createPerson menempatkan panggul dan memetakan nama tulang tiap model.
+  Kerangka atau rig mengatur hubungan antartulang. Skinning menggerakkan
+  titik-titik permukaan sesuai bobot pengaruh tulang. Dengan begitu,
+  gerakan leher ikut memutar kepala, rambut dan mata.
+• Morph target menyimpan selisih posisi tiap titik dari wajah netral.
+  prepareExpressions mengambil bentuk kelopak kiri dan kanan, kedua alis,
+  serta mulut A dan O. Di vertex shader, expression mengalikan selisih
+  dengan bobot ekspresi, lalu menambahkannya ke posisi awal sebelum skinning.
+  lineOfSpeech mengatur kapan mulut bergerak sesuai giliran bicara.
+  Waktu bicara ditentukan di kode, jadi gerak bibir hanya perkiraan.
+
 00:38.75–00:41.33   TIKUNGAN KEDUA
 Lihat arah jalan di tepi danau dan perubahan tinggi vegetasi saat mobil lewat.
 
 01:13.17–01:18.83   PIKAP DARI SAMPING
 Perhatikan roda, pergeseran tiang di depan kamera dan pantulan di belakang
 pikap. Gunakan H untuk menyembunyikan panel saat presentasi.
+
+01:21.750   PUTARAN BAN DAN PELEK
+“Di model pikap, ban dan pelek adalah dua mesh. Saya gabungkan keduanya
+di bawah satu poros per roda. Sudut putar diperoleh dari jarak tempuh
+dibagi jari-jari ban. Saat bodi miring, tinggi tiap roda mengikuti jalan.”
+
+• Cari wheelParts dan placeWheels. Box3 menentukan pusat dan jari-jari ban
+  setelah skala model diterapkan. Group.attach mempertahankan posisi awal
+  kedua mesh. Fungsi asphaltAt menghitung tinggi dari dua penampang jalan
+  terdekat. placeWheels lalu memeriksa titik terluar tapak dan mengoreksi
+  tinggi poros hingga ada toleransi 0,05 mm terhadap permukaan jalan.
+• Ini animasi dengan hubungan induk dan anak serta perhitungan tinggi jalan.
+  Tidak ada simulasi fisika tumbukan atau suspensi penuh.
