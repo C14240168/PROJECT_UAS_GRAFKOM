@@ -3,86 +3,49 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Twister • Rocketbox</title>
-  <style>
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      height: 100dvh;
-      display: grid;
-      place-items: center;
-      overflow: hidden;
-      background: #0a111e;
-      color: #fbf5df;
-      font: 15px system-ui;
-    }
-
-    /* Rasio kamera film tetap 2,35 banding 1 saat ukuran jendela berubah. */
-    canvas {
-      display: block;
-      width: min(100vw, 235vh);
-      height: auto;
-      aspect-ratio: 2.35;
-      touch-action: none;
-      cursor: grab;
-    }
-
-    header, footer {
-      position: fixed;
-      left: 4vw;
-      right: 4vw;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      z-index: 1;
-      text-shadow: 0 2px 4px #000;
-    }
-
-    header { top: 3vh; pointer-events: none; }
-    b { font: 22px Georgia; }
-    small { font: 12px monospace; color: #f4cb82; letter-spacing: 1px; }
-
-    footer {
-      bottom: 2vh;
-      flex-wrap: wrap;
-      padding: 10px;
-      background: #121d2dee;
-      border-radius: 12px;
-    }
-
-    button, select {
-      cursor: pointer;
-      background: #263446;
-      color: #fff9e4;
-      border: none;
-      border-radius: 6px;
-      font: 14px system-ui;
-      padding: 7px 10px;
-    }
-
-    #go { background: #f7b769; color: #201700; min-width: 66px; }
-    #ripples[aria-pressed="true"] { background: #245555; color: #ceffec; }
-    #seek { accent-color: #f7b769; flex: 1; min-width: 80px; }
-    #clock { font: 13px monospace; }
-    #cuts { max-width: 190px; }
-    #load {
-      position: absolute;
-      background: #151e17ee;
-      padding: 19px;
-      border-radius: 9px;
-    }
-
-    body.clean header, body.clean footer { display: none; }
-
-    @media (max-width: 740px) {
-      header, footer { gap: 5px; left: 1%; right: 1%; }
-      b { font-size: 17px; }
-      small, select, button, #clock { font-size: 11px; }
-      footer { padding: 4px; }
-    }
-  </style>
-
+  <title>Twister · Film, Orbit dan Drone</title><style>*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#ecf2f7;--muted:#a7bccd;--teal:#72e5c5;--amber:#ffbb72;--pad:clamp(10px,2vw,32px)}
+body{margin:0;background:#090f16;color:var(--ink);font:14px/1.42 system-ui,sans-serif;overflow:hidden;height:100dvh;display:grid;grid-template-rows:62px minmax(0,1fr) auto}
+header,footer,.line,.row,.modes,.playbar,.lower,.read{display:flex;align-items:center;gap:8px}
+header,.line,.lower{justify-content:space-between}
+header{padding:0 var(--pad);border-bottom:1px solid #233241;background:#0e1621}
+.brand{display:flex;align-items:center;gap:10px}#mode.protected{color:var(--amber)}.brand b{letter-spacing:-.5px;font-size:21px}.brand svg{width:31px;color:var(--amber)}
+small,#clock,#coords{font:12px/1.4 ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums;color:var(--muted)}
+small{letter-spacing:1px}button,select{font:inherit;font-size:13px;cursor:pointer;min-height:34px;border-radius:7px;padding:6px 11px;background:#1a2736;border:1px solid #304053;color:var(--ink)}
+button:hover,select:hover{border-color:#86a2b9}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--amber)}
+button[aria-pressed=true]{background:#17413f;color:var(--teal);border-color:#32665c}
+.modes{gap:3px;background:#0a1119;border:1px solid #263746;padding:3px;border-radius:10px}.modes button{background:none;border-color:transparent}.modes button[aria-pressed=true]{background:#2b4158;color:white}
+#drone[aria-pressed=true],#go{background:var(--amber);color:#21160d;font-weight:700;border-color:var(--amber)}
+#go{min-width:73px}#clock{white-space:nowrap;color:var(--amber);font-size:14px}input{accent-color:var(--teal);cursor:pointer;min-width:0;margin:0}
+#stage{position:relative;min-height:0;display:grid;place-items:center;container-type:size;overflow:hidden}
+canvas{display:block;width:min(100cqw,235cqh);height:auto;aspect-ratio:2.35;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#load{position:absolute;top:45%;left:50%;transform:translate(-50%,-50%);padding:14px 20px;background:#182734;border-radius:10px;z-index:5;text-align:center}
+body:not(.ready) header,body:not(.ready) footer{pointer-events:none;opacity:.6}
+footer{padding:12px var(--pad) 14px;flex-direction:column;align-items:stretch;gap:10px;background:#0e1621;border-top:1px solid #273646}
+.playbar{gap:12px}#seek{flex:1;accent-color:var(--amber)}#cuts{max-width:177px}#res{max-width:80px}
+#mode{color:var(--teal);font-weight:600;white-space:nowrap}#hint{font-size:12px;color:var(--muted)}#coords{white-space:nowrap}
+#closer,#wider{font-size:17px;padding:1px 10px}
+#pad{display:none;position:absolute;left:13px;bottom:12px;gap:4px;grid-template-columns:repeat(4,38px);touch-action:none;user-select:none}#pad button{padding:0;height:38px;font-weight:bold;background:#0d1724bb;border:1px solid #96b6d266;touch-action:none}
+[data-mode=drone] #pad{display:grid}#pad button:active{background:#32746b}
+body:not([data-mode=drone]) .flyonly{display:none}
+[hidden],body.clean header,body.clean footer,body.clean #pad{display:none!important}body.clean{grid-template-rows:1fr}
+@media(max-width:1100px){#coords,.brand small{display:none}.row,.lower,.playbar{gap:5px}button,select{font-size:12px;padding:5px 7px}#hint{font-size:11px}}
+@media(max-width:830px){.brand b,.brand svg,#hint,#coords,#res{display:none}.brand small{display:block;font-size:10px;letter-spacing:0}.brand small span{display:block}
+header{gap:5px;flex-wrap:wrap;height:auto;padding:5px 8px}body{grid-template-rows:auto minmax(0,1fr) auto}
+.playbar,.lower,.row{flex-wrap:wrap}footer{padding:7px;gap:6px}#seek{min-width:78px}#clock{font-size:11px}
+button,select{padding:5px 6px;font-size:11px;min-height:30px}#go{min-width:53px}
+#saveView,#recall{font-size:11px}#pad{grid-template-columns:repeat(4,31px);gap:2px;left:7px;bottom:4px}#pad button{height:30px}
+}
+@media(max-width:560px){.brand{display:none}#cuts{max-width:142px}
+#rate{max-width:78px}#speed{max-width:68px}#clock{margin-left:auto}
+header{justify-content:center}.line{justify-content:center}.lower{gap:6px}
+}
+@media(max-height:500px) and (orientation:landscape){
+header{padding:3px 8px}body{grid-template-rows:auto minmax(0,1fr) auto}
+footer{padding:5px 8px;gap:4px}.line{display:none}
+button,select{min-height:26px;padding:2px 7px;font-size:11px}
+}
+</style>
   <!-- Modul lokal supaya presentasi bisa berjalan tanpa internet. -->
   <script type="importmap">
     {
@@ -95,16 +58,20 @@
   </script>
 </head>
 <body>
-  <header>
-    <b>Twister</b>
-    <small>WE GOT COWS! &nbsp; / &nbsp; <span id="shot">01 / 31</span></small>
-  </header>
 
-  <div id="load" role="status">Memuat tekstur dan model…</div>
-
-  <footer>
+<header>
+ <div class="brand"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><ellipse cx="16" cy="6" rx="14" ry="3.5"/><path d="M5 12q17 5 21 0M9 17q14 4 13 0m-9 5 6 1-4 6"/></svg><b>Twister</b><small>ADEGAN <span id="shot">01 / 31</span></small></div>
+ <div class="modes"><button id="reset" title="Kembali ke kamera film (R)">Film</button><button id="orbit" title="Ikuti dan kitari pikap (O)">Orbit</button><button id="drone" title="Terbang bebas, tanpa mengikuti pikap (F)">Drone</button></div>
+</header>
+<section id="stage"><div id="pad" aria-label="Gerak drone">
+ <span></span><button data-fly="W" aria-label="Maju">↑</button><span></span><button data-fly="E" aria-label="Naik" title="Naik (E)">＋</button>
+ <button data-fly="A" aria-label="Kiri">←</button><button data-fly="S" aria-label="Mundur">↓</button><button data-fly="D" aria-label="Kanan">→</button><button data-fly="Q" aria-label="Turun" title="Turun (Q)">−</button></div></section>
+<div id="load" role="status">Memuat aset lokal…</div>
+<footer>
+ <div class="line"><div class="read"><span id="mode"></span><span id="hint"></span></div><span id="coords" title="X / Y / Z dan FOV. Drone dan Orbit memakai posisi dunia."></span></div>
+ <div class="playbar">
     <button id="go">Jeda</button>
-    <input id="seek" type="range" min="0" max="84" step="0.001" value="0" aria-label="Waktu">
+    <input id="seek" type="range" min="0" max="84" step="any" value="0" aria-label="Waktu">
     <span id="clock">00:00 / 01:24</span>
 
     <select id="cuts" aria-label="Adegan">
@@ -137,7 +104,7 @@
       </optgroup>
     </select>
 
-    <select id="speed" aria-label="Kecepatan">
+    <select id="speed" aria-label="Kecepatan film">
       <option value="0.25">0.25×</option>
       <option value="0.5">0.5×</option>
       <option value="1" selected>1×</option>
@@ -147,12 +114,11 @@
       <option selected>1128</option>
       <option>1692</option>
     </select>
-    <button id="ripples" aria-pressed="true" title="Tampilkan atau hilangkan riak danau (T)">Riak aktif</button>
-    <button id="orbit" aria-pressed="false">Orbit</button>
-    <button id="reset">Kamera film</button>
-    <button id="hide">Tanpa panel</button>
-  </footer>
 
-  <script type="module" src="./main.js"></script>
-</body>
-</html>
+ </div><div class="lower"><div class="row">
+ <select class="flyonly" id="rate" aria-label="Kecepatan drone"><option value="3">Halus</option><option value="24" selected>Normal</option><option value="60">Cepat</option></select>
+ <button class="flyonly" id="aim" title="Arahkan sekali ke pikap dari posisi saat ini (G)">Bidik pikap</button><button id="closer" aria-label="Perbesar">+</button><button id="wider" aria-label="Perkecil">−</button>
+ <button id="saveView">Simpan pose</button><button id="recall" disabled>Panggil pose</button>
+ </div><div class="row"><button id="ripples" aria-pressed="true">Riak aktif</button>
+ <button id="hide">Tanpa panel</button></div></div>
+</footer><script type="module" src="./main.js"></script></body></html>

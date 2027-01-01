@@ -1,57 +1,24 @@
-TWISTER  /  WE GOT COWS!
-UAS Grafika Komputer  •  Revisi 03  •  Karakter Rocketbox
+TWISTER   /   UAS GRAFIKA KOMPUTER   /   V5
 
-UNTUK MEMBANDINGKAN
-Buka Perbandingan-Twister-V3.html di Chrome atau Edge. Halaman ini bisa dibuka
-langsung setelah ZIP diekstrak. Tidak perlu koneksi internet atau Live Server.
-File ini menyertakan 84 detik pertama film yang kamu unggah untuk tinjauan
-pribadi. Gunakan hanya folder Twister jika ingin membagikan kode proyek.
+Ekstrak ZIP, buka folder Twister di VS Code, lalu jalankan index.html dengan
+Live Server. Semua aset, Three.js dan modul pendukung sudah tersedia lokal.
 
-Tampilan kiri adalah film, kanan adalah hasil render proyek saat revisi ini
-dibuat. Keduanya dipasangkan pada 24 fps, atau 2.016 frame, agar tetap selaras.
-Pita hitam film dipangkas untuk tampilan. Ikon pengeras suara mengaktifkan
-audio asli sebagai panduan. Animasi Three.js tidak memuat audio film.
-Hasil di pemutar perbandingan adalah rekaman. Jika kamu mengubah main.js,
-buka index.html untuk memeriksa hasil perubahan secara langsung.
+COBA KABIN DAN KAMERA
 
-LIHAT KARAKTER BARU
+1. Pilih Film (R), lalu pilih 02 · Kabin di menu adegan. Mulai detik 4,750
+   kamera menghadap Jo dan Melissa. Pada 7,833 kamera menghadap Bill.
+2. Tekan F saat di kabin. Film dijeda dan Drone mulai di luar pikap.
+   Tekan Spasi untuk melanjutkan. Pikap akan lewat dan meninggalkan Drone.
+3. Tekan O lalu Spasi. Orbit menjaga arah ke pikap selama film berjalan.
+   Seret gambar untuk mengitari mobil. Gulir untuk mengubah jarak.
+4. Di Drone, pakai WASD untuk bergerak, E untuk naik dan Q untuk turun.
+   Tahan Shift untuk melaju tiga kali lebih cepat. R kembali ke Film.
+   Spasi memutar atau menjeda film di ketiga mode.
 
-Klik foto pemeran di bawah pemutar untuk menjeda di wajahnya.
+Pilihan langsung ke Drone tersedia dengan menambahkan #drone di akhir
+alamat index.html. Tanpa tambahan itu, pemutar mulai di Film dari detik 0.
 
-00:08.250    Bill, laki-laki berkemeja biru di kursi pengemudi.
-00:17.000    Jo, perempuan berambut pirang dengan kamera di kursi depan.
-00:41.500    Melissa, perempuan berambut gelap yang menelepon dari belakang.
-
-Ketiganya menggunakan model Rocketbox yang berbeda. Lihat Twister/Kredit.txt
-untuk sumber dan Twister/Presentasi.txt untuk penjelasan animasi wajah
-serta tangan. Gerak mulut mengikuti giliran bicara secara garis besar.
-
-ENAM PENANDA REVISI SEBELUMNYA
-
-Klik salah satu tombol di bawah deretan foto untuk menjeda pada waktu berikut.
-
-00:08.000    Tetesan dan aliran air di kaca samping serta belakang.
-00:13.833    Tornado dan semburan air di sisi kiri jalan.
-00:24.625    Penumpang sedikit kabur, tetesan di kaca tetap tajam.
-00:29.042    Ekspresi Melissa saat menelepon dan wajah Bill di sebelahnya.
-01:03.833    Mata dan alis Bill saat menoleh.
-01:21.750    Ban dan pelek pada satu poros saat mobil tergelincir.
-
-CARA MEMBERI CATATAN
-
-1. Pilih salah satu dari 31 bagian atau masukkan waktu seperti 12.5 atau 01:12.
-2. Gunakan Spasi, panah kiri dan kanan untuk melangkah satu frame, atau
-   Shift dengan panah untuk melangkah satu detik. Mode Geser memperlihatkan
-   dua gambar di satu bidang dengan batas yang bisa diseret.
-3. Tekan N atau klik kolom catatan. Ketik masalah lalu tekan Enter.
-   Untuk rentang, klik Tandai awal, pilih detik akhir, lalu tulis catatan.
-4. Klik waktu pada catatan untuk memeriksa ulang. Pilih Salin semua atau
-   TXT untuk mengirim catatan ke chat. Simpan frame mengunduh kedua gambar
-   sekaligus dengan waktu yang sama. Catatan tersimpan lokal di browser.
-   Sebelum memindahkan HTML atau berganti perangkat, ekspor TXT terlebih dulu.
-
-UNTUK MENJALANKAN THREE.JS
-Ekstrak ke folder baru agar file lama tidak bercampur. Buka folder Twister
-di VS Code dan jalankan index.html dengan Live Server. Baca README.txt untuk
-kontrol. Di menu adegan, pilih “Karakter Rocketbox” atau “Cek revisi dan jeda”
-untuk memeriksa frame yang sama di proyek Three.js.
+Lihat Twister/README.txt untuk seluruh kontrol, Presentasi.txt untuk catatan
+teknis dan Kredit.txt untuk atribusi. Arsip/Perbandingan-Twister-V3.html
+memuat video versi lama beserta cuplikan pengguna untuk tinjauan pribadi.
+Perubahan terbaru ada dalam Twister/index.html dan Twister/main.js.

@@ -19,6 +19,10 @@ for i,n in enumerate(['noise.png','sky.jpg','drops.png','road.jpg','bush.png','w
 for i in range(raw['texs']):tex(base/('tex'+str(i)))
 for p in programs:
  for k,n in enumerate(['noiseMap','skyTex']):p[n].value=k+1
+ p['levels'].value=(1.,1.,1.)
+ p['keyDir'].value=(0.734431,0.529919,-0.424024)
+ p['storm'].value=0.
+ p['shadows'].value=1.
 post['drops'].value=3;post['frameTex'].value=0
 va={}
 for id,k,skin,*_ in items:

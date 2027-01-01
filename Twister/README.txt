@@ -26,7 +26,7 @@ package.json Pengaturan modul JavaScript untuk Node.js.
 Kredit.txt   Sumber dan kredit aset.
 Presentasi.txt Penjelasan singkat dengan waktu contoh dan nama fungsi.
 
-KARAKTER ROCKETBOX  /  VERSI 03
+KARAKTER ROCKETBOX  /  VERSI 05
 
 Lihat tiga pilihan di menu Karakter Rocketbox untuk menjeda pada contoh berikut.
 
@@ -78,19 +78,62 @@ Jalankan index.html dan edit main.js untuk revisi ini. film.js dan shader.js
 merupakan berkas lama dari unggahan yang disimpan untuk referensi kode.
 Keduanya tidak dimuat oleh halaman dan masih merujuk model versi lama.
 
-KONTROL
+KONTROL V5
 
-Spasi              Jeda atau putar.
-Panah kiri/kanan   Jeda dan geser satu frame pada 24 fps.
-Seret mouse        Ubah arah pandang.
-Orbit lalu seret   Putar kamera mengelilingi pusat adegan.
-Roda mouse         Ubah sudut pandang lensa.
-Q dan E            Miringkan kamera.
-R                  Kembalikan kamera film.
-T atau Riak aktif  Bandingkan riak dan air tenang saat video dijeda di detik 23.
-H                  Sembunyikan atau tampilkan panel.
-Menu adegan        Putar dari salah satu dari 14 penanda. Dua kelompok di
-                   bawahnya menjeda pada tiga wajah dan enam titik revisi.
+F / Drone         Jeda di waktu sekarang. Terbang dalam koordinat dunia.
+O / Orbit         Jeda, lalu kitari pikap. Tekan Spasi untuk mengikutinya.
+R / Film          Kembali ke kamera film pada waktu aktif.
+Spasi             Putar atau jeda di Film, Orbit, dan Drone.
+E / Q             Naik / turun saat memakai Drone.
+W A S D           Bergerak mengikuti arah horizontal Drone.
+Z / X             Miringkan Drone. Di Film dan Orbit gunakan Q / E.
+Shift             Tahan untuk melipatgandakan laju terbang tiga kali.
+Halus/Normal/Cepat  3 / 24 / 60 meter per detik.
+Seret gambar      Lihat sekitar. Di Orbit, kitari mobil.
+G / Bidik pikap   Arahkan Drone ke posisi pikap saat tombol ditekan.
+Gulir atau + / −  Ubah FOV di Drone dan Film, ubah jarak di Orbit.
+Panah ← / →       Geser satu frame saat fokus di luar menu dan input.
+T                 Bandingkan riak di detik 23.
+H                 Sembunyikan panel atau tampilkan kembali.
+Tombol layar      Tahan panah pada gambar untuk bergerak. +/− pada gambar
+                  mengubah ketinggian, +/− di bar bawah mengatur zoom.
+Simpan pose       Simpan satu posisi dunia, orientasi dan FOV di tab ini.
+Panggil pose      Jeda dan terapkan pose sebagai Drone pada waktu aktif.
+                  Pembatas bodi dapat mengoreksi pose dari dalam pikap.
+
+COBA PERBEDAAN DRONE DAN ORBIT
+
+Pilih Film dan 02 · Kabin. Tekan F lalu Spasi. Saat mobil lewat, lihat tepi
+jalan di baliknya. Drone tetap di tempat yang sama. Tekan G satu kali untuk
+menoleh ke posisi mobil saat itu. Jika ingin mengikuti mobil sepanjang
+waktu, tekan O lalu Spasi. Tekan R untuk kembali melihat urutan adegan.
+Memindahkan waktu dalam mode Drone mempertahankan posisi dan arah pandang.
+Jika arah kamera tidak lagi menghadap mobil, ini perilaku yang diharapkan.
+
+Kamera film dapat berada di dalam pikap. Jika menekan F dari situ, Drone
+mulai di luar bodi. Drone bergerak hingga ±300 m pada X, −1810 hingga 200 m
+pada Z dan 110 m pada Y, relatif terhadap dunia. Di Orbit jarak ke sasaran
+4,15 hingga 145 m. Koordinat pada panel Drone dan Orbit memakai X / Y / Z
+dunia dalam meter. Panel Film memakai posisi relatif terhadap lintasan.
+
+floorAt mengukur segitiga jalan dan bahu serta permukaan danau. Saat
+bergerak, protect memberi jarak 24 cm dari lantai, memakai kotak pengaman
+pikap dan silinder pada batang tiang. Kamera Drone yang diam tidak ikut
+terdorong oleh mobil. Untuk melihat mobil lewat, parkir di sisi jalan
+atau terbang di atasnya. Kamera dapat berpotongan jika kendaraan melaju
+tepat melewati lokasi kamera. Tumbuhan, kabel, dan benda terbang tidak
+punya penghalang tersendiri.
+
+OPTIMASI 02 · KABIN
+
+Menu 02 meliputi dua shot pada 00:04,750 sampai 00:09,708. Saat kamera
+film menghadap penumpang, cabinWater menghitung pantulan langit dari
+waternormals.jpg tanpa kamera cermin kedua. Film di luar interval ini,
+Orbit dan Drone menggunakan Water.js. Tetes hujan tetap menempel di kaca.
+Bahan kaca dan vegetasi memakai cabang shader khusus. Objek kaku di luar
+bidang pandang dilewati. Geometri kabin disiapkan sebelum jam film dimulai.
+Getaran kamera pada kedua close-up diperkecil. Durasi tetap 84 detik.
+Pencahayaan menggunakan nilai tetap, dengan bayangan dan specular aktif.
 
 ENAM TITIK REVISI SEBELUMNYA
 
@@ -130,6 +173,11 @@ PEMERIKSAAN POSISI OPSIONAL
 
 Dari folder Twister, gunakan Node.js 18.19+ atau 20.6+ dan jalankan
 node render/cek-posisi.mjs
+node render/cek-kamera.mjs
+
+Skrip cek-kamera membandingkan ketinggian kamera dengan hasil raycast
+terpisah terhadap jalan di 20 waktu, termasuk lokasi uji pada detik 2.
+Skrip cek-posisi memeriksa mata dan roda seperti dijelaskan berikut.
 
 Skrip menguji posisi ban terhadap jalan dan ikatan pelek ke ban sebanyak
 8.064 kali, yaitu empat roda pada 2.016 frame. Pada setiap frame skrip
@@ -151,4 +199,5 @@ Data sementara disimpan di render/data/. Video ditulis sebagai Twister-84.mp4
 di folder induk Twister. Program ekspor akan menimpa MP4 dengan nama yang sama.
 Water.js menggunakan kamera cermin di peramban. Eksportir Python memakai
 pendekatan pantulan langit dengan normal map yang sama. Hasil ekspor bisa
-berbeda dari WebGL. Pemutar perbandingan direkam langsung dari WebGL.
+berbeda dari WebGL. Ekspor Python hanya memakai kamera film, cahaya awal dan bayangan kontak.
+Peta kedalaman pikap dan kontrol interaktif tersedia pada versi WebGL.

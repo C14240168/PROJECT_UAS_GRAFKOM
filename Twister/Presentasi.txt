@@ -2,6 +2,65 @@ TWISTER  /  CATATAN PRESENTASI GRAFIKA KOMPUTER
 Jalankan index.html dengan Live Server. Tekan Spasi untuk menjeda.
 Gunakan Ctrl+F di main.js untuk menemukan nama yang disebutkan di bawah.
 
+DEMO V5  /  DRONE DAN ORBIT
+
+Pilih Film lalu 02 · Kabin. Tekan F, kemudian Spasi. Amati jalan ketika
+mobil melewati kamera. Setelah itu tekan O, kemudian Spasi dan seret gambar.
+
+“Drone menyimpan posisinya terhadap dunia. Di Orbit saya mempertahankan
+jarak ke pusat pikap dan mengarahkan kamera ke mobil setiap frame.”
+
+• Di setupControls, offset sama dengan posisi terrain. Kode lama memakai
+  titik asal yang bergerak bersama lintasan mobil. Ketika masuk ke Drone,
+  saya kurangi posisi kamera dengan offset. Saat menggambar, saya tambahkan
+  offset terkini, sehingga kamera tetap diam terhadap jalan dan tiang.
+  Euler YXZ menyimpan arah Drone. G hanya membidik saat tombol ditekan.
+• OrbitControls menerima perubahan pusat pikap melalui target. Jarak
+  dipertahankan selama tidak ada zoom atau pembatas kamera yang tersentuh.
+• Untuk menunjukkan collision, coba turun dengan Q di atas jalan.
+  floorAt menghitung tinggi dari segitiga jalan atau danau. protect menjaga
+  jarak 24 cm. Pembatas kendaraan dan batang tiang bekerja pada perpindahan
+  yang dikendalikan pengguna. Ini belum simulasi tabrakan benda bergerak.
+
+00:04.750–00:09.708   KABIN
+
+“Pantulan danau biasanya dirender dari kamera tambahan. Pada dua close-up
+kabin, saya hanya perlu warna langit dan arah riak di balik jendela.
+Saya gunakan normal map yang sama dan menghitung pantulan di shader air.”
+
+• Cari cabinWater dan closeUp di main.js. Frustum culling melewati mesh
+  kaku di luar pandangan. FIXED_KIND memberi tahu compiler bahan yang
+  sedang digambar sehingga perhitungan bahan lain dapat dilewati.
+• Getaran kamera memiliki amplitudo lebih kecil. Nilai t tetap mengikuti
+  waktu film agar gerak bibir, mata, dan tangan tetap sinkron dengan adegan.
+
+00:08.250   AMBIENT DAN DIFFUSE PADA WAJAH
+
+Di menu Karakter Rocketbox pilih Bill. Bandingkan sisi wajah yang terang
+dengan bagian pipi dan leher yang membelakangi sumber cahaya.
+
+• Arah utama keyDir memakai azimut 60° dan elevasi 32°. N adalah normal
+  permukaan di ruang dunia, L adalah arah menuju sumber. Nilai
+  max(dot(N,L),0) paling besar ketika permukaan menghadap sumber cahaya.
+  Cahaya baur sekunder kebiruan datang dari sisi seberang.
+• Ambient memadukan warna lingkungan atas dan bawah berdasarkan komponen
+  vertikal normal. Bagian wajah yang membelakangi sumber tetap terbaca.
+
+01:21.750   SPECULAR PADA CAT DAN BAYANGAN
+
+Pilih Film lalu 81.750 s · Ban & pelek. Tekan O dan seret ke arah samping
+mobil. Lihat kilap di panel pintu berpindah saat arah pandang berubah.
+Naikkan posisi Orbit untuk memperlihatkan bayangan di permukaan jalan.
+
+• Blinn-Phong memakai vektor tengah H dari arah menuju sumber dan kamera.
+  Pangkat 14 dan 100 pada max(dot(N,H),0) memberi dua lebar sorotan pada
+  cat. Ada pula pita pantulan langit. Sinar kuning lampu depan berasal
+  dari warna lampu dan partikel halo.
+• createRoadShadow memakai kamera ortografis searah keyDir. Kedalaman
+  pikap buram dirender ke DepthTexture 1024 × 1024. truckShadow menguji
+  kedalaman di aspal dengan sembilan sampel. Penggelapan kontak di bawah
+  roda membantu memperlihatkan letak ban. Jalan menerima bayangan ini.
+
 00:00–00:04.75   JALAN DAN VEGETASI
 “Jalan saya bentuk dari deretan penampang. Tiap penampang memiliki titik tengah
 dan ketinggian sendiri. Titik-titik yang berdekatan dihubungkan menjadi
